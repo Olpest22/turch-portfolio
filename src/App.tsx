@@ -366,6 +366,39 @@ function Why() {
   );
 }
 
+/** Live demo with the lead's name inside a scaled iframe; the static screenshot (blurred) shows until it loads. */
+function LiveFrame({ src, w, h, poster, className = '' }: { src: string; w: number; h: number; poster: string; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+  const [on, setOn] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const el = box.current!;
+    const fit = () => setScale(el.clientWidth / w);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { rootMargin: '300px' });
+    io.observe(el);
+    return () => { ro.disconnect(); io.disconnect(); };
+  }, [w]);
+  return (
+    <div ref={box} className={`relative overflow-hidden ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
+      <img src={poster} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" style={{ filter: 'blur(8px)', opacity: ready ? 0 : 1, transition: 'opacity .5s' }} />
+      {on && (
+        <iframe
+          src={src}
+          title=""
+          aria-hidden="true"
+          tabIndex={-1}
+          onLoad={() => window.setTimeout(() => setReady(true), 700)}
+          style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0', pointerEvents: 'none', opacity: ready ? 1 : 0, transition: 'opacity .5s' }}
+        />
+      )}
+    </div>
+  );
+}
+
 function Examples() {
   const order: Demo[] = [NICHE.demo, ...(['remont', 'potolki', 'kuhni', 'mebel', 'vyveski', 'tipografiya', 'kuzov'] as Demo[]).filter((d) => d !== NICHE.demo)];
   const [tab, setTab] = useState<Demo>(order[0]);
@@ -389,10 +422,18 @@ function Examples() {
         <div key={tab} className="fade-swap mt-12 grid items-center gap-10 lg:grid-cols-12">
           <div className="relative lg:col-span-8">
             <a href={demoUrl(tab)} target="_blank" rel="noopener" className="device ui-press ui-press--surface ui-press--on-dark ui-focus block" aria-label={`Открыть пример: ${d.title}`}>
-              <img src={`${BASE}shots/${tab}-hero.webp`} alt={`Первый экран примера: ${d.title}`} loading="lazy" className="block aspect-[16/10] w-full object-cover object-top" />
+              {named ? (
+                <LiveFrame src={demoUrl(tab, true)} w={1440} h={900} poster={`${BASE}shots/${tab}-hero.webp`} />
+              ) : (
+                <img src={`${BASE}shots/${tab}-hero.webp`} alt={`Первый экран примера: ${d.title}`} loading="lazy" className="block aspect-[16/10] w-full object-cover object-top" />
+              )}
             </a>
             <div className="phone absolute -bottom-8 right-4 hidden w-[150px] sm:block md:w-[190px]" aria-hidden="true">
-              <div style={{ backgroundImage: `url(${BASE}shots/${tab}-hero-m.webp)` }} />
+              {named ? (
+                <LiveFrame src={demoUrl(tab, true)} w={390} h={844} poster={`${BASE}shots/${tab}-hero-m.webp`} className="rounded-[27px]" />
+              ) : (
+                <div style={{ backgroundImage: `url(${BASE}shots/${tab}-hero-m.webp)` }} />
+              )}
             </div>
           </div>
           <div className="lg:col-span-4">
