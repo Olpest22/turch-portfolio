@@ -4,6 +4,7 @@ import '../index.css';
 import '@/shared/kit/interaction-kit.js';
 import { NICHES } from '@/lib/niches';
 import { CopyBtn, copyText } from './ui';
+import { clipperHref, readClips, type Clip } from './clipper';
 import { STAGE_LABEL, TARIFFS, pitchUrl, stages, type Tariff } from '@/lib/stages';
 import Radar, { freshCount, useRadar } from './Radar';
 import { forgetKey, open as openBlob, recallKey, rememberKey, seal, unlock } from './vault';
@@ -55,6 +56,8 @@ type Lead = {
 const PLAIN_KEY = 'turch-leads-v1'; // before the password: migrated on first unlock, then removed
 const KEY = 'turch-leads-v2'; // AES-GCM, see vault.ts
 const GOAL_KEY = 'turch-leads-goal';
+/** niche and city the «В трекер» bookmark uses when the page doesn't tell (set in «Из 2ГИС») */
+const CLIP_KEY = 'turch-clip-defaults';
 const DAY = 86_400_000;
 const STATUS: Record<Status, string> = { todo: 'Новый', sent: 'Ждём ответа', reply: 'Ответил', deal: 'Сделка', no: 'Отказ' };
 const STATUS_TONE: Record<Status, string> = {
@@ -324,9 +327,27 @@ function SourceSelect({ value, onChange }: { value: Source; onChange: (v: Source
   );
 }
 
+/* ─── «В трекер» bookmark ─── */
+function ClipperHelp() {
+  const link = useRef<HTMLAnchorElement>(null);
+  // React refuses javascript: URLs in JSX, so the bookmark's href is set directly
+  useEffect(() => { link.current?.setAttribute('href', clipperHref(`${window.location.origin}${import.meta.env.BASE_URL}leads/`)); }, []);
+  return (
+    <div className="mt-4 grid gap-4 md:grid-cols-[auto_1fr] md:items-start">
+      <a ref={link} href="#" onClick={(e) => e.preventDefault()} className="btn btn-a ui-press ui-focus h-[48px] cursor-grab px-5" title="Перетащите на панель закладок">+ В трекер</a>
+      <div className="grid gap-2 text-[15px] leading-relaxed text-tx-2">
+        <p className="m-0"><b className="text-tx">Установка, один раз:</b> перетащите оранжевую кнопку на панель закладок браузера. Если панели не видно, нажмите Ctrl+Shift+B (на Mac Cmd+Shift+B).</p>
+        <p className="m-0"><b className="text-tx">Карточка компании.</b> Откройте компанию в 2ГИС или Яндекс Картах, нажмите «Показать телефон», затем закладку «+ В трекер». Название, рубрика, телефон, город и ссылка на карточку попадут сюда, ниша подберётся по рубрике.</p>
+        <p className="m-0"><b className="text-tx">Список.</b> В поиске 2ГИС пролистайте список и нажмите закладку: все компании на экране добавятся без телефонов. Потом откройте карточку и снова нажмите закладку: телефон допишется к тому же лиду.</p>
+        <p className="m-0 text-tx-3">Если город или нишу не удалось определить, возьмутся те, что выбраны выше. Закладка читает только то, что открыто у вас на экране.</p>
+      </div>
+    </div>
+  );
+}
+
 /* ─── add form ─── */
 function AddPanel({ onAdd }: { onAdd: (ls: Lead[]) => number }) {
-  const [mode, setMode] = useState<'one' | 'list'>('one');
+  const [mode, setMode] = useState<'one' | 'list' | 'clip'>('one');
   const [niche, setNiche] = useState('potolki');
   const [source, setSource] = useState<Source>('2gis');
   const [city, setCity] = useState('');
@@ -338,6 +359,7 @@ function AddPanel({ onAdd }: { onAdd: (ls: Lead[]) => number }) {
   const [paste, setPaste] = useState('');
   const [msg, setMsg] = useState('');
   const preview = useMemo(() => (mode === 'list' ? parsePaste(paste, { niche, city, source }) : []), [mode, paste, niche, city, source]);
+  useEffect(() => { try { localStorage.setItem(CLIP_KEY, JSON.stringify({ niche, city })); } catch { /* convenience only */ } }, [niche, city]);
 
   const addOne = () => {
     if (!name.trim() && !phone.trim()) { setMsg('Нужно название или телефон'); return; }
@@ -359,7 +381,7 @@ function AddPanel({ onAdd }: { onAdd: (ls: Lead[]) => number }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="add-title" className="h3 m-0">Добавить лидов</h2>
         <div className="flex rounded-[12px] bg-bg p-1" style={ring} role="tablist">
-          {(['one', 'list'] as const).map((m) => (
+          {(['one', 'list', 'clip'] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -368,7 +390,7 @@ function AddPanel({ onAdd }: { onAdd: (ls: Lead[]) => number }) {
               className={`ui-press ui-focus h-[36px] rounded-[9px] px-4 text-[15px] font-medium ${mode === m ? 'bg-bg-3 text-tx' : 'text-tx-3'}`}
               onClick={() => { setMode(m); setMsg(''); }}
             >
-              {m === 'one' ? 'По одному' : 'Списком'}
+              {m === 'one' ? 'По одному' : m === 'list' ? 'Списком' : 'Из 2ГИС'}
             </button>
           ))}
         </div>
@@ -378,7 +400,9 @@ function AddPanel({ onAdd }: { onAdd: (ls: Lead[]) => number }) {
         <Field label="Город"><input className={field} style={ring} value={city} maxLength={42} placeholder="Барнаул" onChange={(e) => setCity(e.target.value)} /></Field>
         <Field label="Где нашли"><SourceSelect value={source} onChange={setSource} /></Field>
       </div>
-      {mode === 'one' ? (
+      {mode === 'clip' ? (
+        <ClipperHelp />
+      ) : mode === 'one' ? (
         <>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label="Название"><input className={field} style={ring} value={name} maxLength={42} placeholder="Потолки Люкс" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addOne()} /></Field>
@@ -691,6 +715,59 @@ function App({ vaultKey, initial, notice, onLock }: { vaultKey: CryptoKey; initi
     }, () => setSaveErr(true));
   }, [leads, vaultKey]);
   useEffect(() => { try { localStorage.setItem(GOAL_KEY, String(goal)); } catch { /* per-browser convenience only */ } }, [goal]);
+
+  const leadsRef = useRef(leads);
+  leadsRef.current = leads;
+  /** Leads from the «В трекер» bookmark: new ones are added, known ones (same card or name and city) get the missing phone. */
+  const importClips = (clips: Clip[]) => {
+    let d = { niche: 'potolki', city: '' };
+    try { d = { ...d, ...JSON.parse(localStorage.getItem(CLIP_KEY) || '{}') }; } catch { /* defaults */ }
+    const next = [...leadsRef.current];
+    const fresh: Lead[] = [];
+    let updated = 0;
+    let withSite = 0;
+    for (const c of clips) {
+      const card = (c.u || '').split('?')[0];
+      const city = (c.c || d.city || '').trim();
+      const phones = (c.p || '').split(',').map((x) => x.trim()).filter((x) => normPhone(x));
+      const phone = phones.find((x) => normPhone(x).startsWith('79')) || phones[0] || '';
+      const others = phones.filter((x) => normPhone(x) !== normPhone(phone));
+      const note = [c.r && `Рубрика: ${c.r}`, others.length ? `Ещё телефоны: ${others.join(', ')}` : '', c.s ? 'В карточке есть ссылка на сайт: проверьте, может, сайт уже есть' : ''].filter(Boolean).join('\n');
+      if (c.s) withSite++;
+      const name = c.n.trim().slice(0, 60);
+      const same = (l: Lead) => (card && l.card.split('?')[0] === card) || (l.name.trim().toLowerCase() === name.toLowerCase() && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase()));
+      const i = next.findIndex(same);
+      const j = fresh.findIndex(same);
+      if (i >= 0) {
+        const l = next[i];
+        // a lead from the search list gets its niche refined by the card's rubric, until the first message is sent
+        const better = l.step === 0 && c.r ? nicheFromText(c.r) : '';
+        next[i] = { ...l, niche: better || l.niche, phone: l.phone || phone, card: l.card || card, city: l.city || city, note: l.note || note };
+        updated++;
+      } else if (j < 0) {
+        fresh.push({
+          id: uid(), niche: nicheFromText(`${c.r} ${name} ${c.t ?? ''}`) || d.niche, name, city, phone, tg: '', card,
+          source: /yandex|ya\.ru/.test(card) ? 'yandex' : '2gis', note, status: 'todo', step: 0, lastAt: 0, created: Date.now(), log: [],
+        });
+      }
+    }
+    setLeads([...fresh, ...next]);
+    if (fresh.length === 1 && !updated) setOpenId(fresh[0].id);
+    setImportMsg(`Из закладки: добавлено ${fresh.length}${updated ? `, дополнено ${updated}` : ''}${withSite ? `. У ${withSite} в карточке есть ссылка на сайт, проверьте перед отправкой` : ''}`);
+  };
+  useEffect(() => {
+    const take = () => {
+      const clips = readClips(window.location.hash);
+      if (!clips) return;
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setView('leads');
+      setTab('today');
+      importClips(clips);
+    };
+    take();
+    window.addEventListener('hashchange', take);
+    return () => window.removeEventListener('hashchange', take);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = (ls: Lead[]) => {
     const keyOf = (l: Lead) => normPhone(l.phone) || `${l.name.trim().toLowerCase()}|${l.city.trim().toLowerCase()}`;
