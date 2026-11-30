@@ -37,8 +37,13 @@ const PRODUCTS: Record<P, Prod> = {
   photo: { t: 'Фото и копии', short: 'фото', setup: 0, days: 0, q0: 10, unit: 22, qty: [10, 30, 50, 100, 300, 500], formats: [['Фото 10 × 15', 1], ['Фото 15 × 21', 2.3], ['Фото 21 × 30', 4.5], ['Копия А4', 0.4]], papers: [['Глянцевая', 1], ['Матовая', 1.05]], sides: false, finishes: ['none'] },
   bags: { t: 'Пакеты', short: 'пакеты', setup: 3000, days: 7, q0: 100, unit: 95, qty: [100, 200, 300, 500, 1000, 2000], formats: [['S, 18 × 22 см', 1], ['M, 25 × 32 см', 1.3], ['L, 32 × 40 см', 1.7]], papers: [['Крафт, ручки-верёвки', 1], ['Белый картон, ручки-ленты', 1.5]], sides: false, finishes: ['none', 'matte', 'foil'] },
 };
-/* a pitch can reorder and reprice products for the lead: pitch.json → data: { order: [...], unit: { docs: 500, … } } */
-const PD = (PITCH?.data ?? {}) as { order?: string[]; unit?: Record<string, number> };
+/* A pitch tailors the shop to the lead (pitch.json → data):
+   order: which products and in what order; unit: base price per product;
+   products: any product fields, e.g. formats with the lead's own prices ([label, price] with unit 1 and flat: true);
+   title / lead: hero texts; extra: services without a calculator, listed under the products. */
+type PitchData = { order?: string[]; unit?: Record<string, number>; products?: Record<string, Partial<Prod>>; title?: string; lead?: string; extra?: string[] };
+const PD = (PITCH?.data ?? {}) as PitchData;
+for (const [k, v] of Object.entries(PD.products ?? {})) if (k in PRODUCTS) Object.assign(PRODUCTS[k as P], v);
 for (const [k, v] of Object.entries(PD.unit ?? {})) if (k in PRODUCTS && v > 0) PRODUCTS[k as P].unit = v;
 const ALL: P[] = ['cards', 'photo', 'docs', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
 const ORDER: P[] = PD.order?.length ? (PD.order.filter((k) => ALL.includes(k as P)) as P[]) : ALL;
@@ -244,7 +249,7 @@ function Hero() {
     const b = window.setTimeout(() => setOn(2), 2100);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, []);
-  const title = 'Печатаем для бизнеса';
+  const title = PD.title || 'Печатаем для бизнеса';
   return (
     <section className="relative overflow-hidden pb-16 pt-[110px] md:pb-24 md:pt-[140px]" aria-label="Главный экран">
       <div className="wrap grid items-center gap-12 lg:grid-cols-12">
@@ -256,7 +261,7 @@ function Hero() {
             <span className="ink m" aria-hidden="true">{title}</span>
             <span className="ink y" aria-hidden="true">{title}</span>
           </h1>
-          <p className="lead mb-0 mt-6 max-w-[34rem]">Фото и копии при вас, визитки за сутки, листовки, буклеты, каталоги, наклейки и пакеты с логотипом. Цену и срок видно сразу, макет проверим бесплатно.</p>
+          <p className="lead mb-0 mt-6 max-w-[34rem]">{PD.lead || 'Фото и копии при вас, визитки за сутки, листовки, буклеты, каталоги, наклейки и пакеты с логотипом. Цену и срок видно сразу, макет проверим бесплатно.'}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a href="#calc" className="btn btn-k ui-press ui-focus">Рассчитать тираж</a>
             <a href="#order" className="btn btn-l ui-press ui-focus">Загрузить макет</a>
@@ -268,10 +273,10 @@ function Hero() {
           </dl>
         </div>
         <div className="relative aspect-[1/0.86] w-full lg:col-span-6" aria-label={`Продукция с логотипом ${BRAND}`} role="img">
-          <CatalogMock finish="soft" className="absolute left-[3%] top-[2%] w-[34%] -rotate-3" />
-          <BagMock className="absolute right-[3%] top-0 w-[34%] rotate-2" />
-          <SheetMock tone="m" className="absolute left-[38%] top-[16%] w-[22%] rotate-6" />
-          <StickerMock className="absolute right-[6%] top-[47%] w-[19%]" />
+          {ORDER.includes('catalogs') ? <CatalogMock finish="soft" className="absolute left-[3%] top-[2%] w-[34%] -rotate-3" /> : <PhotoMock className="absolute left-[0%] top-[0%] w-[42%] -rotate-3" />}
+          {ORDER.includes('bags') ? <BagMock className="absolute right-[3%] top-0 w-[34%] rotate-2" /> : <DocsMock className="absolute right-[0%] top-[0%] w-[40%] rotate-3" />}
+          {ORDER.includes('flyers') && <SheetMock tone="m" className="absolute left-[38%] top-[16%] w-[22%] rotate-6" />}
+          {ORDER.includes('stickers') && <StickerMock className="absolute right-[6%] top-[47%] w-[19%]" />}
           <CardMock back className="absolute bottom-[10%] right-[8%] w-[42%] rotate-[5deg]" />
           <CardMock finish="foil" paper={1} className="absolute bottom-[3%] left-[2%] w-[50%] -rotate-[4deg]" />
         </div>
@@ -386,6 +391,9 @@ function Products({ pick }: { pick: (p: P) => void }) {
             </article>
           ))}
         </div>
+        {PD.extra?.length ? (
+          <p className="mb-0 mt-8 text-[17px] text-tx-2"><b className="text-tx">Ещё делаем:</b> {PD.extra.join(', ')}. Цену подскажем по телефону.</p>
+        ) : null}
       </div>
     </section>
   );
