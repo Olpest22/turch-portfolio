@@ -7,8 +7,12 @@ const CITY = cityOr('Москва');
 const PHONE = phoneOr('+7 (900) 000-00-00');
 /* long names («Владивостокский сувенир») shrink and wrap to two lines on the mockups instead of being cut */
 const LONG = BRAND.length > 12;
-const TEL = telOf(PHONE);
-const WA = `https://wa.me/${TEL.replace(/\D/g, '')}?text=${encodeURIComponent('Здравствуйте! Хочу заказать печать.')}`;
+/* while a pitch is only being shown, contact buttons go nowhere: pitch.json → data.dummyLinks: true */
+const DUMMY = !!(PITCH?.data as { dummyLinks?: boolean } | undefined)?.dummyLinks;
+const TEL = DUMMY ? '#' : telOf(PHONE);
+const WA = DUMMY ? '#' : `https://wa.me/${telOf(PHONE).replace(/\D/g, '')}?text=${encodeURIComponent('Здравствуйте! Хочу заказать печать.')}`;
+/** new tab only for real external links */
+const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
 
 /* ───────────── products and prices ─────────────
    price = setup + unit × qty × (qty / q0)^-0.33 × options; numbers are a believable demo, not a quote. */
@@ -266,7 +270,7 @@ function Header() {
             <a key={h} href={h} className="ui-dim ui-focus text-inherit no-underline hover:text-tx">{t}</a>
           ))}
         </nav>
-        <a href={VIZ ? WA : '#order'} target={VIZ ? '_blank' : undefined} rel={VIZ ? 'noopener' : undefined} className="btn btn-k ui-press ui-focus" style={{ height: 44, padding: '0 20px', fontSize: 15 }}>{VIZ ? 'Написать' : 'Заказать'}</a>
+        <a href={VIZ ? WA : '#order'} {...ext(VIZ ? WA : '#order')} className="btn btn-k ui-press ui-focus" style={{ height: 44, padding: '0 20px', fontSize: 15 }}>{VIZ ? 'Написать' : 'Заказать'}</a>
       </div>
     </header>
   );
@@ -298,7 +302,7 @@ function Hero() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             {VIZ ? (
               <>
-                <a href={WA} target="_blank" rel="noopener" className="btn btn-k ui-press ui-focus">{PD.cta?.[0] || 'Написать в WhatsApp'}</a>
+                <a href={WA} {...ext(WA)} className="btn btn-k ui-press ui-focus">{PD.cta?.[0] || 'Написать в WhatsApp'}</a>
                 <a href="#prices" className="btn btn-l ui-press ui-focus">{PD.cta?.[1] || 'Смотреть цены'}</a>
               </>
             ) : (
@@ -665,7 +669,7 @@ function HowTo() {
   );
 }
 function Contacts() {
-  const map = `https://yandex.ru/maps/?text=${encodeURIComponent(`${CITY}, ${PD.address ?? BRAND}`)}`;
+  const map = DUMMY ? '#' : `https://yandex.ru/maps/?text=${encodeURIComponent(`${CITY}, ${PD.address ?? BRAND}`)}`;
   return (
     <section id="contacts" className="py-20 md:py-28" aria-labelledby="contacts-title">
       <div className="wrap grid gap-10 lg:grid-cols-12 lg:items-end">
@@ -675,8 +679,8 @@ function Contacts() {
           <a href={TEL} className="unb ui-dim ui-focus mt-6 inline-block text-[clamp(28px,3.4vw,44px)] text-tx no-underline">{PHONE}</a>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end">
-          <a href={WA} target="_blank" rel="noopener" className="btn btn-k ui-press ui-focus">Написать в WhatsApp</a>
-          <a href={map} target="_blank" rel="noopener" className="btn btn-l ui-press ui-focus">Маршрут</a>
+          <a href={WA} {...ext(WA)} className="btn btn-k ui-press ui-focus">Написать в WhatsApp</a>
+          <a href={map} {...ext(map)} className="btn btn-l ui-press ui-focus">Маршрут</a>
         </div>
       </div>
     </section>

@@ -213,7 +213,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "dummyLinks": true
   },
   "logo": "logo.png",
   "accent": "#b02020"
