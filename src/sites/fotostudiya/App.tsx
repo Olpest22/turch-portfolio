@@ -50,8 +50,13 @@ function Header() {
     <header className="absolute inset-x-0 top-0 z-30 text-white">
       <div className="wrap flex h-[76px] items-center justify-between gap-4">
         <a href="#" className="ui-dim ui-focus flex min-w-0 items-center gap-3 text-inherit no-underline" aria-label={`${BRAND}, наверх`}>
-          <PitchLogo chip><span className="rec" aria-hidden="true" /></PitchLogo>
-          <span className="serif truncate text-[26px] font-semibold leading-none">{BRAND}</span>
+          <PitchLogo chip>
+            <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true" className="shrink-0">
+              <path d="M1 7V1h6M23 1h6v6M29 17v6h-6M7 23H1v-6" fill="none" stroke="currentColor" strokeWidth="2" />
+              <circle cx="15" cy="12" r="4" fill="var(--r)" />
+            </svg>
+          </PitchLogo>
+          <span className="serif truncate text-[28px] font-semibold leading-none tracking-[-0.01em]">{BRAND}</span>
         </a>
         <nav className="hidden items-center gap-7 text-[15px] text-white/80 md:flex" aria-label="Разделы">
           <a href="#halls" className="ui-dim ui-focus text-inherit no-underline hover:text-white">Залы</a>
