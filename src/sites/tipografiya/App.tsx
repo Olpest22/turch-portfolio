@@ -11,7 +11,7 @@ const TEL = telOf(PHONE);
 
 /* ───────────── products and prices ─────────────
    price = setup + unit × qty × (qty / q0)^-0.33 × options; numbers are a believable demo, not a quote. */
-type P = 'cards' | 'flyers' | 'booklets' | 'catalogs' | 'stickers' | 'bags';
+type P = 'photo' | 'cards' | 'flyers' | 'booklets' | 'catalogs' | 'stickers' | 'bags';
 type Finish = 'none' | 'matte' | 'gloss' | 'soft' | 'foil';
 const FINISH: Record<Finish, [string, number, number]> = {
   // label, price multiplier, extra days
@@ -31,9 +31,10 @@ const PRODUCTS: Record<P, Prod> = {
   booklets: { t: 'Буклеты', short: 'буклеты', setup: 600, days: 3, q0: 100, unit: 22, qty: [100, 300, 500, 1000, 2000, 5000], formats: [['Евробуклет, 2 сгиба', 1], ['А4, 1 сгиб', 1.1]], papers: [['Мелованная 150 г', 1], ['Мелованная 200 г', 1.2]], sides: false, finishes: ['none', 'matte', 'gloss'] },
   catalogs: { t: 'Каталоги', short: 'каталоги', setup: 1500, days: 5, q0: 50, unit: 4, qty: [50, 100, 200, 500, 1000, 2000], formats: [['А4', 1], ['А5', 0.62]], papers: [['Мелованная 130 г', 1], ['Мелованная 170 г', 1.18]], sides: false, finishes: ['none', 'matte', 'soft', 'foil'] },
   stickers: { t: 'Наклейки', short: 'наклейки', setup: 500, days: 2, q0: 100, unit: 8, qty: [100, 300, 500, 1000, 3000, 5000], formats: [['5 × 5 см', 1], ['8 × 8 см', 1.7], ['10 × 10 см', 2.4]], papers: [['Бумага', 1], ['Плёнка, влагостойкая', 1.45]], sides: false, finishes: ['none', 'gloss'] },
+  photo: { t: 'Фото и копии', short: 'фото', setup: 0, days: 0, q0: 10, unit: 22, qty: [10, 30, 50, 100, 300, 500], formats: [['Фото 10 × 15', 1], ['Фото 15 × 21', 2.3], ['Фото 21 × 30', 4.5], ['Копия А4', 0.4]], papers: [['Глянцевая', 1], ['Матовая', 1.05]], sides: false, finishes: ['none'] },
   bags: { t: 'Пакеты', short: 'пакеты', setup: 3000, days: 7, q0: 100, unit: 95, qty: [100, 200, 300, 500, 1000, 2000], formats: [['S, 18 × 22 см', 1], ['M, 25 × 32 см', 1.3], ['L, 32 × 40 см', 1.7]], papers: [['Крафт, ручки-верёвки', 1], ['Белый картон, ручки-ленты', 1.5]], sides: false, finishes: ['none', 'matte', 'foil'] },
 };
-const ORDER: P[] = ['cards', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
+const ORDER: P[] = ['photo', 'cards', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
 
 type Calc = { p: P; format: number; paper: number; both: boolean; finish: Finish; qi: number; pages: number; urgent: boolean };
 const DEFAULT: Calc = { p: 'cards', format: 0, paper: 0, both: true, finish: 'soft', qi: 3, pages: 16, urgent: false };
@@ -48,7 +49,7 @@ function price(c: Calc) {
   unit *= Math.pow(qty / pr.q0, -0.33);
   let total = pr.setup + (fin === FINISH.foil ? 1500 : 0) + unit * qty;
   let days = pr.days + fin[2] + (qty >= 2000 ? 1 : 0) + (c.p === 'catalogs' && c.pages > 32 ? 1 : 0);
-  if (c.urgent) { total *= 1.5; days = Math.max(1, Math.ceil(days / 2)); }
+  if (c.urgent && days > 0) { total *= 1.5; days = Math.max(1, Math.ceil(days / 2)); }
   total = Math.ceil(total / 10) * 10;
   return { qty, total, per: total / qty, days, ready: readyDate(days) };
 }
@@ -56,6 +57,7 @@ function readyDate(days: number) {
   const d = new Date();
   let left = days;
   while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) left--; }
+  if (days === 0) return 'сегодня, пока ждёте';
   return d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 const minPrice = (p: P) => price({ ...DEFAULT, p, format: 0, paper: 0, both: false, finish: 'none', qi: 0, pages: 8 }).total;
@@ -131,6 +133,21 @@ function CatalogMock({ finish = 'none', className = '' }: { finish?: Finish; cla
     </div>
   );
 }
+/* a few prints fanned out, the top one with a white border like a real 10 × 15 */
+function PhotoMock({ className = '' }: { className?: string }) {
+  const shot = (bg: string, rot: string, x: string) => (
+    <div className="absolute w-[62%] bg-white p-[3.5%] pb-[10%] shadow-[0_14px_30px_-14px_rgb(20_20_22/.55)]" style={{ transform: `rotate(${rot}) translateX(${x})`, aspectRatio: '10 / 13' }}>
+      <div className="h-full w-full" style={{ background: bg }} />
+    </div>
+  );
+  return (
+    <div className={`mk relative grid aspect-square place-items-center ${className}`}>
+      {shot('linear-gradient(160deg, #9ec9e8, #f6d7a7 55%, #3f6d4e 56%, #2c4b36)', '-12deg', '-18%')}
+      {shot('linear-gradient(180deg, #f3b37a, #d9637a 60%, #3a2f4f)', '9deg', '18%')}
+      {shot('radial-gradient(circle at 50% 38%, #f1d2bd 0 16%, transparent 17%), radial-gradient(ellipse at 50% 100%, var(--c) 0 40%, transparent 41%), linear-gradient(#e9e4dc, #d8d1c6)', '-2deg', '0%')}
+    </div>
+  );
+}
 function StickerMock({ className = '', film = false }: { className?: string; film?: boolean }) {
   return (
     <div className={`mk aspect-square rounded-full bg-white shadow-[0_16px_34px_-16px_rgb(20_20_22/.5)] ${className}`}>
@@ -174,6 +191,7 @@ function Preview({ c }: { c: Calc }) {
   if (c.p === 'flyers') return <SheetMock tone="c" finish={f} className="w-[min(62%,260px)] -rotate-3" />;
   if (c.p === 'booklets') return <BookletMock finish={f} className="w-[min(100%,420px)]" />;
   if (c.p === 'catalogs') return <CatalogMock finish={f} className="w-[min(64%,280px)]" />;
+  if (c.p === 'photo') return <PhotoMock className="w-[min(80%,340px)]" />;
   if (c.p === 'stickers') return <StickerMock film={c.paper === 1} className="w-[min(60%,240px)]" />;
   return <BagMock kraft={c.paper === 0} finish={f} className="w-[min(64%,280px)]" />;
 }
@@ -217,7 +235,7 @@ function Hero() {
             <span className="ink m" aria-hidden="true">{title}</span>
             <span className="ink y" aria-hidden="true">{title}</span>
           </h1>
-          <p className="lead mb-0 mt-6 max-w-[34rem]">Визитки за сутки, листовки, буклеты, каталоги, наклейки и пакеты с логотипом. Цену и срок видно сразу, макет проверим бесплатно.</p>
+          <p className="lead mb-0 mt-6 max-w-[34rem]">Фото и копии при вас, визитки за сутки, листовки, буклеты, каталоги, наклейки и пакеты с логотипом. Цену и срок видно сразу, макет проверим бесплатно.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a href="#calc" className="btn btn-k ui-press ui-focus">Рассчитать тираж</a>
             <a href="#order" className="btn btn-l ui-press ui-focus">Загрузить макет</a>
@@ -295,10 +313,12 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
               <input type="range" min={0} max={pr.qty.length - 1} step={1} value={Math.min(c.qi, pr.qty.length - 1)} onChange={(e) => set({ qi: Number(e.target.value) })} aria-valuetext={`${r.qty} штук`} />
               <span className="flex justify-between text-[13px] text-tx-3"><span>{pr.qty[0].toLocaleString('ru-RU')}</span><span>{pr.qty[pr.qty.length - 1].toLocaleString('ru-RU')}</span></span>
             </label>
+            {pr.days > 0 && (
             <label className="flex items-center gap-3 text-[15px] font-semibold">
               <input type="checkbox" className="size-[18px]" checked={c.urgent} onChange={(e) => set({ urgent: e.target.checked })} />
               Срочно: в два раза быстрее, +50% к цене
             </label>
+            )}
           </div>
           <div className="card grid gap-5 p-6 md:p-8 lg:col-span-7 sm:grid-cols-[1fr_auto] sm:items-end" aria-live="polite">
             <div>
@@ -316,6 +336,7 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
 
 /* ───────────── products ───────────── */
 const SHOWCASE: { p: P; d: string; mock: ReactNode }[] = [
+  { p: 'photo', d: 'Печать фото, копии и распечатки при вас, за несколько минут.', mock: <PhotoMock className="w-[52%]" /> },
   { p: 'cards', d: 'Мелованная и дизайнерская бумага, софт-тач, фольга.', mock: <CardMock finish="soft" className="w-[72%] -rotate-3" /> },
   { p: 'flyers', d: 'Для раздачи, почтовых ящиков и прилавка.', mock: <SheetMock tone="y" className="w-[38%] rotate-2" /> },
   { p: 'booklets', d: 'Прайс, меню, буклет о компании.', mock: <BookletMock className="w-[70%]" /> },
