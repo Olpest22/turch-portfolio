@@ -51,6 +51,7 @@ const ACCENT_VARS: Record<string, string[]> = {
   vyveski: ['--pink', '--color-pink'],
   kuzov: ['--y', '--color-y'],
   tipografiya: ['--m', '--color-m'],
+  fotostudiya: ['--r', '--color-r'],
 };
 if (PITCH?.accent && typeof document !== 'undefined') {
   for (const v of ACCENT_VARS[PITCH.demo] ?? []) document.documentElement.style.setProperty(v, PITCH.accent);

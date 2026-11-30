@@ -32,6 +32,7 @@ const DEMOS: Record<Demo, { title: string; niche: string; points: string[] }> = 
   kuhni: { title: 'Кухни на заказ', niche: 'kuhni', points: ['Конструктор кухни: планировка, фасады, столешница', 'Кухня рисуется вживую, цена считается сразу', 'Стили и фото готовых кухонь', 'Запись на замер в один клик'] },
   vyveski: { title: 'Вывески и реклама', niche: 'vyveski', points: ['Название клиента горит неоном на первом экране', 'Конструктор вывески: текст, тип, цвет, размер', 'Цена с монтажом сразу', 'Заявка на визуализацию в один клик'] },
   tipografiya: { title: 'Типография', niche: 'tipografiya', points: ['Название клиента напечатано на визитках, пакетах и каталоге', 'Калькулятор тиража: продукция, бумага, отделка, тираж', 'Цена и дата готовности сразу', 'Загрузка макета прямо в заявке'] },
+  fotostudiya: { title: 'Фотостудия', niche: 'foto', points: ['Видоискатель камеры поверх вашего зала на первом экране', 'Залы с площадью, потолками и ценой за час', 'Календарь: свободные часы, цена с допами', 'Бронь в один клик, заявка сразу вам'] },
   kuzov: { title: 'Кузовной ремонт', niche: 'kuzov', points: ['Схема машины: нажмите на деталь — увидите цену', 'Оценка по фото с загрузкой снимков', 'Услуги цеха с ценами', 'Заявка сразу с фото'] },
 };
 const demoUrl = (d: Demo, embed = false) => {
@@ -400,7 +401,7 @@ function LiveFrame({ src, w, h, poster, className = '' }: { src: string; w: numb
 }
 
 function Examples() {
-  const order: Demo[] = [NICHE.demo, ...(['remont', 'potolki', 'kuhni', 'mebel', 'vyveski', 'tipografiya', 'kuzov'] as Demo[]).filter((d) => d !== NICHE.demo)];
+  const order: Demo[] = [NICHE.demo, ...(['remont', 'potolki', 'kuhni', 'mebel', 'vyveski', 'tipografiya', 'fotostudiya', 'kuzov'] as Demo[]).filter((d) => d !== NICHE.demo)];
   const [tab, setTab] = useState<Demo>(order[0]);
   const d = DEMOS[tab];
   return (

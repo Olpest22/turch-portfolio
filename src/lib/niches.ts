@@ -1,5 +1,5 @@
 /** Niches the portfolio supports in personalised links (?n=…), shared by the home page, /link/ and /leads/. */
-export type Demo = 'remont' | 'potolki' | 'mebel' | 'kuhni' | 'vyveski' | 'kuzov' | 'tipografiya';
+export type Demo = 'remont' | 'potolki' | 'mebel' | 'kuhni' | 'vyveski' | 'kuzov' | 'tipografiya' | 'fotostudiya';
 
 export const NICHES: Record<string, { label: string; demo: Demo; hook: string }> = {
   remont: { label: 'Ремонт квартир', demo: 'remont', hook: 'Там калькулятор сметы: клиент сам считает стоимость ремонта и оставляет заявку.' },
@@ -10,5 +10,6 @@ export const NICHES: Record<string, { label: string; demo: Demo; hook: string }>
   vyveski: { label: 'Изготовление вывесок', demo: 'vyveski', hook: 'Там конструктор: клиент пишет текст вывески, видит, как она горит, и сразу цену.' },
   reklama: { label: 'Наружная реклама', demo: 'vyveski', hook: 'Там конструктор: клиент пишет текст вывески, видит, как она горит, и сразу цену.' },
   tipografiya: { label: 'Типография, полиграфия', demo: 'tipografiya', hook: 'Там калькулятор тиража: клиент выбирает визитки, буклеты или пакеты, бумагу и тираж и сразу видит цену и дату готовности, а макет загружает прямо на сайте.' },
+  foto: { label: 'Фотостудия', demo: 'fotostudiya', hook: 'Там онлайн-бронирование: клиент выбирает зал, день и часы, видит свободное время и цену и сразу бронирует, без переписки.' },
   kuzov: { label: 'Кузовной ремонт авто', demo: 'kuzov', hook: 'Там схема машины: клиент нажимает на повреждённую деталь и видит цену, может прислать фото.' },
 };

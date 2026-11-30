@@ -26,7 +26,7 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 PITCHES = ROOT / "pitches"
-DEMOS = ["remont", "potolki", "mebel", "kuhni", "vyveski", "kuzov", "tipografiya"]
+DEMOS = ["remont", "potolki", "mebel", "kuhni", "vyveski", "kuzov", "tipografiya", "fotostudiya"]
 SITE = "https://olpest22.github.io/turch-portfolio/"
 
 
