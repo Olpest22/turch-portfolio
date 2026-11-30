@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
-import { brandOr, cityOr, EMBED, LOGO, PITCH, PRICE_K, phoneOr, telOf } from '@/shared/brand';
+import { brandOr, cityOr, EMBED, LOGO, PITCH, PRICE_K, phoneOr, pitchAsset, telOf } from '@/shared/brand';
 
 const BRAND = brandOr('Оттиск');
 const CITY = cityOr('Москва');
@@ -8,6 +8,7 @@ const PHONE = phoneOr('+7 (900) 000-00-00');
 /* long names («Владивостокский сувенир») shrink and wrap to two lines on the mockups instead of being cut */
 const LONG = BRAND.length > 12;
 const TEL = telOf(PHONE);
+const WA = `https://wa.me/${TEL.replace(/\D/g, '')}?text=${encodeURIComponent('Здравствуйте! Хочу заказать печать.')}`;
 
 /* ───────────── products and prices ─────────────
    price = setup + unit × qty × (qty / q0)^-0.33 × options; numbers are a believable demo, not a quote. */
@@ -41,7 +42,11 @@ const PRODUCTS: Record<P, Prod> = {
    order: which products and in what order; unit: base price per product;
    products: any product fields, e.g. formats with the lead's own prices ([label, price] with unit 1 and flat: true);
    title / lead: hero texts; extra: services without a calculator, listed under the products. */
-type PitchData = { order?: string[]; unit?: Record<string, number>; products?: Record<string, Partial<Prod>>; title?: string; lead?: string; extra?: string[]; kicker?: string; stats?: [string, string][]; theme?: Theme; cta?: [string, string] };
+type PitchData = { order?: string[]; unit?: Record<string, number>; products?: Record<string, Partial<Prod>>; title?: string; lead?: string; extra?: string[]; kicker?: string; stats?: [string, string][]; theme?: Theme; cta?: [string, string];
+  /* «визитка» tariff: a price board, how-to-order and contacts instead of calculator and upload */
+  mode?: 'vizitka'; prices?: { t: string; items: [string, string, string?][] }[]; address?: string; hours?: string;
+  /* the lead's own lettering: dark = for the drenched hero, light = on a plate for light backgrounds */
+  wordmark?: { dark?: string; light?: string } };
 /* brand theme: CSS tokens, display font, drenched hero, glossy primary button, capitals, CMYK ink animation on/off */
 type Theme = { vars?: Record<string, string>; font?: string; fontUrl?: string; hero?: 'drench'; gloss?: boolean; upper?: boolean; inks?: boolean };
 const PD = (PITCH?.data ?? {}) as PitchData;
@@ -56,6 +61,9 @@ if (TH && typeof document !== 'undefined') {
   if (TH.upper) root.dataset.upper = '';
 }
 const DRENCH = TH?.hero === 'drench';
+const VIZ = PD.mode === 'vizitka';
+const WM_DARK = pitchAsset(PD.wordmark?.dark);
+const WM_LIGHT = pitchAsset(PD.wordmark?.light);
 for (const [k, v] of Object.entries(PD.unit ?? {})) if (k in PRODUCTS && v > 0) PRODUCTS[k as P].unit = v;
 const ALL: P[] = ['cards', 'photo', 'docs', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
 const ORDER: P[] = PD.order?.length ? (PD.order.filter((k) => ALL.includes(k as P)) as P[]) : ALL;
@@ -109,9 +117,13 @@ function CardMock({ finish = 'none', paper = 0, back = false, className = '', st
         </div>
       ) : (
         <div className="flex h-full flex-col justify-between p-[7%] [container-type:inline-size]">
-          <div className="flex items-center gap-[4%]"><Mark size={20} /><span className={`unb font-bold tracking-[-0.03em] ${LONG ? 'line-clamp-2 text-[5.6cqw] leading-[1.05]' : 'truncate text-[7.5cqw] leading-none'}`}>{name}</span></div>
+          {WM_LIGHT ? (
+            <img src={WM_LIGHT} alt="" aria-hidden="true" className="block h-[24%] w-auto max-w-full self-start object-contain" />
+          ) : (
+            <div className="flex items-center gap-[4%]"><Mark size={20} /><span className={`unb font-bold tracking-[-0.03em] ${LONG ? 'line-clamp-2 text-[5.6cqw] leading-[1.05]' : 'truncate text-[7.5cqw] leading-none'}`}>{name}</span></div>
+          )}
           <div className="flex items-end justify-between gap-2 text-[4.6cqw] leading-tight text-tx-2">
-            <span>Типография<br />{CITY}</span>
+            <span>{PD.kicker || 'Типография'}<br />{CITY}</span>
             <span className="text-right">{PHONE}</span>
           </div>
         </div>
@@ -240,16 +252,21 @@ function Header() {
     <header className={`absolute inset-x-0 top-0 z-30 ${DRENCH ? 'on-drench' : ''}`}>
       <div className="wrap flex h-[76px] items-center justify-between gap-4">
         <a href="#" className="ui-dim ui-focus flex min-w-0 items-center gap-3 text-tx no-underline" aria-label={`${BRAND}, наверх`}>
-          <Mark size={22} />
-          <span className="unb truncate text-[18px] font-bold tracking-[-0.02em]">{BRAND}</span>
+          {(DRENCH ? WM_DARK : WM_LIGHT) ? (
+            <img src={DRENCH ? WM_DARK : WM_LIGHT} alt={BRAND} className="block h-[38px] w-auto max-w-[58vw] object-contain md:h-[44px]" />
+          ) : (
+            <>
+              <Mark size={22} />
+              <span className="unb truncate text-[18px] font-bold tracking-[-0.02em]">{BRAND}</span>
+            </>
+          )}
         </a>
         <nav className="hidden items-center gap-7 text-[15px] font-semibold text-tx-2 md:flex" aria-label="Разделы">
-          <a href="#calc" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Калькулятор</a>
-          <a href="#products" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Продукция</a>
-          <a href="#layout" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Макеты</a>
-          <a href="#faq" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Вопросы</a>
+          {(VIZ ? [['#prices', 'Цены'], ['#how', 'Как заказать'], ['#contacts', 'Контакты']] : [['#calc', 'Калькулятор'], ['#products', 'Продукция'], ['#layout', 'Макеты'], ['#faq', 'Вопросы']]).map(([h, t]) => (
+            <a key={h} href={h} className="ui-dim ui-focus text-inherit no-underline hover:text-tx">{t}</a>
+          ))}
         </nav>
-        <a href="#order" className="btn btn-k ui-press ui-focus" style={{ height: 44, padding: '0 20px', fontSize: 15 }}>Заказать</a>
+        <a href={VIZ ? WA : '#order'} target={VIZ ? '_blank' : undefined} rel={VIZ ? 'noopener' : undefined} className="btn btn-k ui-press ui-focus" style={{ height: 44, padding: '0 20px', fontSize: 15 }}>{VIZ ? 'Написать' : 'Заказать'}</a>
       </div>
     </header>
   );
@@ -279,8 +296,17 @@ function Hero() {
           </h1>
           <p className="lead mb-0 mt-6 max-w-[34rem]">{PD.lead || 'Фото и копии при вас, визитки за сутки, листовки, буклеты, каталоги, наклейки и пакеты с логотипом. Цену и срок видно сразу, макет проверим бесплатно.'}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a href="#calc" className="btn btn-k ui-press ui-focus">{PD.cta?.[0] || 'Рассчитать цену'}</a>
-            <a href="#order" className="btn btn-l ui-press ui-focus">{PD.cta?.[1] || 'Загрузить макет'}</a>
+            {VIZ ? (
+              <>
+                <a href={WA} target="_blank" rel="noopener" className="btn btn-k ui-press ui-focus">{PD.cta?.[0] || 'Написать в WhatsApp'}</a>
+                <a href="#prices" className="btn btn-l ui-press ui-focus">{PD.cta?.[1] || 'Смотреть цены'}</a>
+              </>
+            ) : (
+              <>
+                <a href="#calc" className="btn btn-k ui-press ui-focus">{PD.cta?.[0] || 'Рассчитать цену'}</a>
+                <a href="#order" className="btn btn-l ui-press ui-focus">{PD.cta?.[1] || 'Загрузить макет'}</a>
+              </>
+            )}
           </div>
           <dl className="m-0 mt-10 grid max-w-[34rem] grid-cols-3 gap-4 border-t border-[var(--line)] pt-6">
             {(PD.stats?.length ? PD.stats : [['от 1 дня', 'визитки'], ['от 50 шт', 'тираж'], ['0 ₽', 'проверка макета']]).map(([a, b]) => (
@@ -579,10 +605,81 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-tx-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="unb font-bold text-tx">{BRAND}</span> · типография · {CITY} · пн–сб 9:00–19:00</span>
+        <span><span className="unb font-bold text-tx">{BRAND}</span> · {(PD.kicker || 'типография').toLowerCase()} · {CITY}{PD.address ? `, ${PD.address}` : ''}{PITCH ? (PD.hours ? ` · ${PD.hours}` : '') : ' · пн–сб 9:00–19:00'}</span>
         <a href={TEL} className="ui-dim ui-focus font-semibold text-tx no-underline">{PHONE}</a>
       </div>
     </footer>
+  );
+}
+
+/* ───────────── «визитка»: price board, how to order, contacts ───────────── */
+function PriceBoard() {
+  return (
+    <section id="prices" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="prices-title">
+      <div className="wrap">
+        <h2 id="prices-title" className="h2 m-0">Цены</h2>
+        <div className="mt-12 grid gap-5 md:grid-cols-2">
+          {(PD.prices ?? []).map((g) => (
+            <article key={g.t} className="card p-6 md:p-8">
+              <h3 className="unb m-0 text-[24px] font-normal uppercase tracking-[0.04em]">{g.t}</h3>
+              <ul className="m-0 mt-5 grid list-none gap-4 p-0">
+                {g.items.map(([name, price, note]) => (
+                  <li key={name}>
+                    <div className="flex items-baseline gap-2 text-[17px]">
+                      <span>{name}</span>
+                      <span aria-hidden="true" className="min-w-6 flex-1 translate-y-[-5px] border-b-2 border-dotted" style={{ borderColor: 'rgb(36 31 69 / .25)' }} />
+                      <span className={`shrink-0 font-bold ${price ? '' : 'font-medium text-tx-3'}`}>{price || 'по запросу'}</span>
+                    </div>
+                    {note && <div className="mt-1 text-[14px] text-tx-3">{note}</div>}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+function HowTo() {
+  const steps: [string, string][] = [
+    ['Пришлите файл', 'В WhatsApp или принесите на флешке. Для фото на документы ничего не нужно, просто приходите.'],
+    ['Узнайте цену', 'Ответим, сколько стоит и когда будет готово.'],
+    ['Заберите заказ', PD.address ? `${PD.address}, ${CITY}.` : `В салоне, ${CITY}.`],
+  ];
+  return (
+    <section id="how" className="bg-[var(--k)] py-20 text-white md:py-28" aria-labelledby="how-title">
+      <div className="wrap">
+        <h2 id="how-title" className="h2 m-0">Как заказать</h2>
+        <ol className="m-0 mt-12 grid list-none gap-px overflow-hidden rounded-[20px] bg-white/15 p-0 md:grid-cols-3">
+          {steps.map(([t, d], i) => (
+            <li key={t} className="bg-[var(--k)] p-6 md:p-8">
+              <span className="unb text-[56px] leading-none text-white/80">{i + 1}</span>
+              <h3 className="m-0 mt-5 text-[20px] font-bold">{t}</h3>
+              <p className="mb-0 mt-2 text-[16px] text-white/75">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+function Contacts() {
+  const map = `https://yandex.ru/maps/?text=${encodeURIComponent(`${CITY}, ${PD.address ?? BRAND}`)}`;
+  return (
+    <section id="contacts" className="py-20 md:py-28" aria-labelledby="contacts-title">
+      <div className="wrap grid gap-10 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-7">
+          <h2 id="contacts-title" className="h2 m-0">{PD.address || CITY}</h2>
+          <p className="lead mb-0 mt-4">{CITY}{PD.hours ? ` · ${PD.hours}` : ''}</p>
+          <a href={TEL} className="unb ui-dim ui-focus mt-6 inline-block text-[clamp(28px,3.4vw,44px)] text-tx no-underline">{PHONE}</a>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end">
+          <a href={WA} target="_blank" rel="noopener" className="btn btn-k ui-press ui-focus">Написать в WhatsApp</a>
+          <a href={map} target="_blank" rel="noopener" className="btn btn-l ui-press ui-focus">Маршрут</a>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -595,11 +692,21 @@ export default function App() {
       <Header />
       <Hero />
       <main>
-        <Calculator c={c} set={set} />
-        <Products pick={(p) => set({ p, format: 0, paper: 0, finish: PRODUCTS[p].finishes.includes(c.finish) ? c.finish : 'none' })} />
-        <Layout />
-        <Order c={c} />
-        <Faq />
+        {VIZ ? (
+          <>
+            <PriceBoard />
+            <HowTo />
+            <Contacts />
+          </>
+        ) : (
+          <>
+            <Calculator c={c} set={set} />
+            <Products pick={(p) => set({ p, format: 0, paper: 0, finish: PRODUCTS[p].finishes.includes(c.finish) ? c.finish : 'none' })} />
+            <Layout />
+            <Order c={c} />
+            <Faq />
+          </>
+        )}
       </main>
       <Footer />
       {!EMBED && <DemoBadge tone="light" />}

@@ -23,6 +23,8 @@ export type Pitch = {
 };
 export const PITCH: Pitch | undefined = typeof window !== 'undefined' ? (window as unknown as { __PITCH__?: Pitch }).__PITCH__ : undefined;
 const pitchFile = (f: string) => `${BASE}p/${PITCH!.slug}/${f}`;
+/** URL of a file in pitches/<slug>/, or '' outside a pitch page */
+export const pitchAsset = (f?: string) => (PITCH && f ? pitchFile(f) : '');
 
 const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
 const clean = (v: string | null | undefined) => (v || '').replace(/\s+/g, ' ').trim().slice(0, 42);
