@@ -5,6 +5,8 @@ import { brandOr, cityOr, EMBED, LOGO, PRICE_K, phoneOr, telOf } from '@/shared/
 const BRAND = brandOr('Оттиск');
 const CITY = cityOr('Москва');
 const PHONE = phoneOr('+7 (900) 000-00-00');
+/* long names («Владивостокский сувенир») shrink and wrap to two lines on the mockups instead of being cut */
+const LONG = BRAND.length > 12;
 const TEL = telOf(PHONE);
 
 /* ───────────── products and prices ─────────────
@@ -81,7 +83,7 @@ function CardMock({ finish = 'none', paper = 0, back = false, className = '', st
         </div>
       ) : (
         <div className="flex h-full flex-col justify-between p-[7%] [container-type:inline-size]">
-          <div className="flex items-center gap-[4%]"><Mark size={20} /><span className="unb truncate text-[7.5cqw] font-bold leading-none tracking-[-0.03em]">{name}</span></div>
+          <div className="flex items-center gap-[4%]"><Mark size={20} /><span className={`unb font-bold tracking-[-0.03em] ${LONG ? 'line-clamp-2 text-[5.6cqw] leading-[1.05]' : 'truncate text-[7.5cqw] leading-none'}`}>{name}</span></div>
           <div className="flex items-end justify-between gap-2 text-[4.6cqw] leading-tight text-tx-2">
             <span>Типография<br />{CITY}</span>
             <span className="text-right">{PHONE}</span>
@@ -101,7 +103,7 @@ function SheetMock({ ratio = '1 / 1.414', finish = 'none', tone = 'c', children,
           <div className="absolute -top-[25%] left-[10%] aspect-square w-[40%] rounded-full bg-black/10" />
         </div>
         <div className="flex flex-1 flex-col gap-[4%] p-[8%]">
-          <div className="flex items-center gap-[4%]"><Mark size={12} /><span className={`unb truncate text-[8cqw] font-bold leading-none tracking-[-0.03em] ${finish === 'foil' ? 'foil' : ''}`}>{BRAND}</span></div>
+          <div className="flex items-center gap-[4%]"><Mark size={12} /><span className={`unb font-bold tracking-[-0.03em] ${LONG ? 'line-clamp-2 text-[6cqw] leading-[1.05]' : 'truncate text-[8cqw] leading-none'} ${finish === 'foil' ? 'foil' : ''}`}>{BRAND}</span></div>
           {children ?? (<><i className="block h-[5%] w-[85%] rounded bg-black/10" /><i className="block h-[5%] w-[70%] rounded bg-black/10" /><i className="block h-[5%] w-[78%] rounded bg-black/10" /></>)}
         </div>
       </div>
@@ -133,7 +135,7 @@ function StickerMock({ className = '', film = false }: { className?: string; fil
   return (
     <div className={`mk aspect-square rounded-full bg-white shadow-[0_16px_34px_-16px_rgb(20_20_22/.5)] ${className}`}>
       <div className="absolute inset-[6%] grid place-items-center rounded-full text-center [container-type:inline-size]" style={{ background: film ? 'conic-gradient(from 200deg, var(--c), var(--m), var(--y), var(--c))' : 'var(--m)' }}>
-        <div className="unb px-[10%] font-bold leading-[1.05] text-white" style={{ fontSize: `${Math.min(13, 92 / Math.max(6, BRAND.length))}cqw` }}>{BRAND}</div>
+        <div className="unb px-[10%] font-bold leading-[1.05] text-white" style={{ fontSize: `${Math.min(13, (LONG ? 165 : 92) / Math.max(6, BRAND.length))}cqw` }}>{BRAND}</div>
       </div>
     </div>
   );
@@ -148,7 +150,7 @@ function BagMock({ className = '', kraft = true, finish = 'none' }: { className?
       <div className="mk-bag absolute inset-0 grid place-items-center shadow-[0_20px_40px_-20px_rgb(20_20_22/.5)] [container-type:inline-size]" style={{ background: `linear-gradient(90deg, rgb(0 0 0 / .08), transparent 18%, transparent 82%, rgb(0 0 0 / .1)), ${paper}` }}>
         <div className="mt-[12%] flex flex-col items-center gap-[3cqw]">
           <Mark size={24} />
-          <span className={`unb text-[10cqw] font-bold tracking-[-0.03em] ${finish === 'foil' ? 'foil' : ''}`} style={{ color: finish === 'foil' ? undefined : kraft ? '#3b2a14' : '#141416' }}>{BRAND}</span>
+          <span className={`unb px-[12%] text-center font-bold leading-[1.05] tracking-[-0.03em] ${LONG ? 'text-[7cqw]' : 'text-[10cqw]'} ${finish === 'foil' ? 'foil' : ''}`} style={{ color: finish === 'foil' ? undefined : kraft ? '#3b2a14' : '#141416' }}>{BRAND}</span>
         </div>
       </div>
     </div>
