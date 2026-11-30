@@ -41,9 +41,21 @@ const PRODUCTS: Record<P, Prod> = {
    order: which products and in what order; unit: base price per product;
    products: any product fields, e.g. formats with the lead's own prices ([label, price] with unit 1 and flat: true);
    title / lead: hero texts; extra: services without a calculator, listed under the products. */
-type PitchData = { order?: string[]; unit?: Record<string, number>; products?: Record<string, Partial<Prod>>; title?: string; lead?: string; extra?: string[] };
+type PitchData = { order?: string[]; unit?: Record<string, number>; products?: Record<string, Partial<Prod>>; title?: string; lead?: string; extra?: string[]; kicker?: string; stats?: [string, string][]; theme?: Theme; cta?: [string, string] };
+/* brand theme: CSS tokens, display font, drenched hero, glossy primary button, capitals, CMYK ink animation on/off */
+type Theme = { vars?: Record<string, string>; font?: string; fontUrl?: string; hero?: 'drench'; gloss?: boolean; upper?: boolean; inks?: boolean };
 const PD = (PITCH?.data ?? {}) as PitchData;
 for (const [k, v] of Object.entries(PD.products ?? {})) if (k in PRODUCTS) Object.assign(PRODUCTS[k as P], v);
+const TH = PD.theme;
+if (TH && typeof document !== 'undefined') {
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(TH.vars ?? {})) root.style.setProperty(k, v);
+  if (TH.font) root.style.setProperty('--font-display', TH.font);
+  if (TH.fontUrl) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = TH.fontUrl; document.head.appendChild(l); }
+  if (TH.gloss) root.dataset.gloss = '';
+  if (TH.upper) root.dataset.upper = '';
+}
+const DRENCH = TH?.hero === 'drench';
 for (const [k, v] of Object.entries(PD.unit ?? {})) if (k in PRODUCTS && v > 0) PRODUCTS[k as P].unit = v;
 const ALL: P[] = ['cards', 'photo', 'docs', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
 const ORDER: P[] = PD.order?.length ? (PD.order.filter((k) => ALL.includes(k as P)) as P[]) : ALL;
@@ -225,7 +237,7 @@ function Preview({ c }: { c: Calc }) {
 /* ───────────── header / hero ───────────── */
 function Header() {
   return (
-    <header className="absolute inset-x-0 top-0 z-30">
+    <header className={`absolute inset-x-0 top-0 z-30 ${DRENCH ? 'on-drench' : ''}`}>
       <div className="wrap flex h-[76px] items-center justify-between gap-4">
         <a href="#" className="ui-dim ui-focus flex min-w-0 items-center gap-3 text-tx no-underline" aria-label={`${BRAND}, наверх`}>
           <Mark size={22} />
@@ -251,23 +263,27 @@ function Hero() {
   }, []);
   const title = PD.title || 'Печатаем для бизнеса';
   return (
-    <section className="relative overflow-hidden pb-16 pt-[110px] md:pb-24 md:pt-[140px]" aria-label="Главный экран">
+    <section className={`relative overflow-hidden pb-16 pt-[110px] md:pb-24 md:pt-[140px] ${DRENCH ? 'hero-drench' : ''}`} aria-label="Главный экран">
       <div className="wrap grid items-center gap-12 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <div className="flex items-center gap-3"><span className="reg" aria-hidden="true" /><span className="lbl">Типография · {CITY}</span></div>
+          <div className="flex items-center gap-3"><span className="reg" aria-hidden="true" /><span className="lbl">{PD.kicker || 'Типография'} · {CITY}</span></div>
           <h1 className={`h1 press m-0 mt-6 ${on ? 'on' : ''} ${on === 2 ? 'done' : ''}`}>
             <span className="key">{title}</span>
-            <span className="ink c" aria-hidden="true">{title}</span>
-            <span className="ink m" aria-hidden="true">{title}</span>
-            <span className="ink y" aria-hidden="true">{title}</span>
+            {TH?.inks !== false && (
+              <>
+                <span className="ink c" aria-hidden="true">{title}</span>
+                <span className="ink m" aria-hidden="true">{title}</span>
+                <span className="ink y" aria-hidden="true">{title}</span>
+              </>
+            )}
           </h1>
           <p className="lead mb-0 mt-6 max-w-[34rem]">{PD.lead || 'Фото и копии при вас, визитки за сутки, листовки, буклеты, каталоги, наклейки и пакеты с логотипом. Цену и срок видно сразу, макет проверим бесплатно.'}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a href="#calc" className="btn btn-k ui-press ui-focus">Рассчитать тираж</a>
-            <a href="#order" className="btn btn-l ui-press ui-focus">Загрузить макет</a>
+            <a href="#calc" className="btn btn-k ui-press ui-focus">{PD.cta?.[0] || 'Рассчитать цену'}</a>
+            <a href="#order" className="btn btn-l ui-press ui-focus">{PD.cta?.[1] || 'Загрузить макет'}</a>
           </div>
           <dl className="m-0 mt-10 grid max-w-[34rem] grid-cols-3 gap-4 border-t border-[var(--line)] pt-6">
-            {[['от 1 дня', 'визитки'], ['от 50 шт', 'тираж'], ['0 ₽', 'проверка макета']].map(([a, b]) => (
+            {(PD.stats?.length ? PD.stats : [['от 1 дня', 'визитки'], ['от 50 шт', 'тираж'], ['0 ₽', 'проверка макета']]).map(([a, b]) => (
               <div key={b}><dt className="unb text-[clamp(17px,1.8vw,22px)] font-bold">{a}</dt><dd className="m-0 text-[14px] text-tx-3">{b}</dd></div>
             ))}
           </dl>
@@ -350,9 +366,9 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
             <div>
               <div className="lbl">{pr.t}, {r.qty.toLocaleString('ru-RU')} {pr.per ?? 'шт'}</div>
               <div className="unb mt-2 text-[clamp(38px,5vw,58px)] font-bold leading-none tracking-[-0.04em]">{rub(r.total)}</div>
-              <div className="mt-3 text-[15px] text-tx-2">{r.per * PRICE_K < 10 ? `${(r.per * PRICE_K).toFixed(2).replace('.', ',')} ₽` : rub(r.per)} {pr.per ? 'за комплект' : 'за штуку'} · готово <b className="text-tx">{r.ready}</b></div>
+              <div className="mt-3 text-[15px] text-tx-2">{r.per * PRICE_K < 10 ? `${(r.per * PRICE_K).toFixed(2).replace('.', ',')} ₽` : rub(r.per)} {pr.per === 'компл.' ? 'за комплект' : pr.per ? `за ${pr.per}` : 'за штуку'} · готово <b className="text-tx">{r.ready}</b></div>
             </div>
-            <a href="#order" className="btn btn-k ui-press ui-focus">Заказать тираж</a>
+            <a href="#order" className="btn btn-k ui-press ui-focus">{pr.flat ? 'Заказать' : 'Заказать тираж'}</a>
           </div>
         </div>
       </div>
@@ -384,7 +400,7 @@ function Products({ pick }: { pick: (p: P) => void }) {
                 <h3 className="unb m-0 text-[22px] font-bold tracking-[-0.02em]">{PRODUCTS[p].t}</h3>
                 <p className="mb-0 mt-2 text-[15px] text-tx-2">{d}</p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                  <span className="font-bold">от {rub(minPrice(p))} за тираж</span>
+                  <span className="font-bold">от {rub(minPrice(p))}{PRODUCTS[p].flat ? '' : ' за тираж'}</span>
                   <a href="#calc" className="ui-dim ui-focus text-[15px] font-bold underline underline-offset-4" onClick={() => pick(p)}>Рассчитать</a>
                 </div>
               </div>

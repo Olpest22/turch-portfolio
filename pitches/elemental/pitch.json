@@ -92,6 +92,56 @@
       "реставрация фото",
       "сканирование",
       "набор текста"
+    ],
+    "kicker": "Фото и полиграфия",
+    "stats": [
+      [
+        "10 минут",
+        "фото на документы"
+      ],
+      [
+        "от 10 ₽",
+        "копия А4"
+      ],
+      [
+        "0 ₽",
+        "проверка файла"
+      ]
+    ],
+    "theme": {
+      "font": "'Poiret One', 'Manrope', sans-serif",
+      "fontUrl": "https://fonts.googleapis.com/css2?family=Poiret+One&display=swap",
+      "hero": "drench",
+      "gloss": true,
+      "upper": true,
+      "inks": false,
+      "vars": {
+        "--bg": "#f1eff8",
+        "--color-bg": "#f1eff8",
+        "--bg-2": "#e6e2f3",
+        "--color-bg-2": "#e6e2f3",
+        "--paper": "#fcfbff",
+        "--color-paper": "#fcfbff",
+        "--tx": "#241f45",
+        "--color-tx": "#241f45",
+        "--tx-2": "rgb(36 31 69 / .74)",
+        "--color-tx-2": "rgb(36 31 69 / .74)",
+        "--tx-3": "rgb(36 31 69 / .58)",
+        "--color-tx-3": "rgb(36 31 69 / .58)",
+        "--line": "rgb(43 37 80 / .14)",
+        "--k": "#3a3170",
+        "--c": "#7d70b0",
+        "--color-c": "#7d70b0",
+        "--hero-a": "#8a7fc4",
+        "--hero-b": "#6f62a3",
+        "--hero-c": "#5c5091"
+      }
+    },
+    "cta": [
+      "Рассчитать цену",
+      "Прислать файл"
     ]
-  }
+  },
+  "logo": "logo.png",
+  "accent": "#b02020"
 }
