@@ -18,6 +18,8 @@ export type Pitch = {
   images?: Record<string, string>;
   /** all shown prices are multiplied by this (their prices vs the demo's) */
   priceK?: number;
+  /** demo-specific settings, e.g. tipografiya: { order: ['docs','photo'], unit: { docs: 500 } } */
+  data?: Record<string, unknown>;
 };
 export const PITCH: Pitch | undefined = typeof window !== 'undefined' ? (window as unknown as { __PITCH__?: Pitch }).__PITCH__ : undefined;
 const pitchFile = (f: string) => `${BASE}p/${PITCH!.slug}/${f}`;

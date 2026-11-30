@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
-import { brandOr, cityOr, EMBED, LOGO, PRICE_K, phoneOr, telOf } from '@/shared/brand';
+import { brandOr, cityOr, EMBED, LOGO, PITCH, PRICE_K, phoneOr, telOf } from '@/shared/brand';
 
 const BRAND = brandOr('Оттиск');
 const CITY = cityOr('Москва');
@@ -11,7 +11,7 @@ const TEL = telOf(PHONE);
 
 /* ───────────── products and prices ─────────────
    price = setup + unit × qty × (qty / q0)^-0.33 × options; numbers are a believable demo, not a quote. */
-type P = 'photo' | 'cards' | 'flyers' | 'booklets' | 'catalogs' | 'stickers' | 'bags';
+type P = 'docs' | 'photo' | 'cards' | 'flyers' | 'booklets' | 'catalogs' | 'stickers' | 'bags';
 type Finish = 'none' | 'matte' | 'gloss' | 'soft' | 'foil';
 const FINISH: Record<Finish, [string, number, number]> = {
   // label, price multiplier, extra days
@@ -24,6 +24,8 @@ const FINISH: Record<Finish, [string, number, number]> = {
 type Prod = {
   t: string; short: string; setup: number; days: number; q0: number; qty: number[];
   formats: [string, number][]; papers: [string, number][]; sides: boolean; finishes: Finish[]; unit: number;
+  /** fixed price per piece, no volume discount (document photos) */ flat?: boolean;
+  /** what one piece is called in the quantity line */ per?: string;
 };
 const PRODUCTS: Record<P, Prod> = {
   cards: { t: 'Визитки', short: 'визитки', setup: 300, days: 1, q0: 100, unit: 6, qty: [100, 200, 500, 1000, 2000, 5000], formats: [['90 × 50 мм', 1], ['85 × 55 мм', 1]], papers: [['Мелованная 300 г', 1], ['Дизайнерская 350 г', 1.6]], sides: true, finishes: ['none', 'matte', 'gloss', 'soft', 'foil'] },
@@ -31,13 +33,18 @@ const PRODUCTS: Record<P, Prod> = {
   booklets: { t: 'Буклеты', short: 'буклеты', setup: 600, days: 3, q0: 100, unit: 22, qty: [100, 300, 500, 1000, 2000, 5000], formats: [['Евробуклет, 2 сгиба', 1], ['А4, 1 сгиб', 1.1]], papers: [['Мелованная 150 г', 1], ['Мелованная 200 г', 1.2]], sides: false, finishes: ['none', 'matte', 'gloss'] },
   catalogs: { t: 'Каталоги', short: 'каталоги', setup: 1500, days: 5, q0: 50, unit: 4, qty: [50, 100, 200, 500, 1000, 2000], formats: [['А4', 1], ['А5', 0.62]], papers: [['Мелованная 130 г', 1], ['Мелованная 170 г', 1.18]], sides: false, finishes: ['none', 'matte', 'soft', 'foil'] },
   stickers: { t: 'Наклейки', short: 'наклейки', setup: 500, days: 2, q0: 100, unit: 8, qty: [100, 300, 500, 1000, 3000, 5000], formats: [['5 × 5 см', 1], ['8 × 8 см', 1.7], ['10 × 10 см', 2.4]], papers: [['Бумага', 1], ['Плёнка, влагостойкая', 1.45]], sides: false, finishes: ['none', 'gloss'] },
+  docs: { t: 'Фото на документы', short: 'фото на документы', setup: 0, days: 0, q0: 1, unit: 500, flat: true, per: 'компл.', qty: [1, 2, 3, 4, 5], formats: [['3 × 4', 1], ['3,5 × 4,5', 1], ['4 × 6', 1], ['Паспорт РФ', 1], ['Загранпаспорт', 1]], papers: [['Фотобумага', 1]], sides: false, finishes: ['none'] },
   photo: { t: 'Фото и копии', short: 'фото', setup: 0, days: 0, q0: 10, unit: 22, qty: [10, 30, 50, 100, 300, 500], formats: [['Фото 10 × 15', 1], ['Фото 15 × 21', 2.3], ['Фото 21 × 30', 4.5], ['Копия А4', 0.4]], papers: [['Глянцевая', 1], ['Матовая', 1.05]], sides: false, finishes: ['none'] },
   bags: { t: 'Пакеты', short: 'пакеты', setup: 3000, days: 7, q0: 100, unit: 95, qty: [100, 200, 300, 500, 1000, 2000], formats: [['S, 18 × 22 см', 1], ['M, 25 × 32 см', 1.3], ['L, 32 × 40 см', 1.7]], papers: [['Крафт, ручки-верёвки', 1], ['Белый картон, ручки-ленты', 1.5]], sides: false, finishes: ['none', 'matte', 'foil'] },
 };
-const ORDER: P[] = ['photo', 'cards', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
+/* a pitch can reorder and reprice products for the lead: pitch.json → data: { order: [...], unit: { docs: 500, … } } */
+const PD = (PITCH?.data ?? {}) as { order?: string[]; unit?: Record<string, number> };
+for (const [k, v] of Object.entries(PD.unit ?? {})) if (k in PRODUCTS && v > 0) PRODUCTS[k as P].unit = v;
+const ALL: P[] = ['cards', 'photo', 'docs', 'flyers', 'booklets', 'catalogs', 'stickers', 'bags'];
+const ORDER: P[] = PD.order?.length ? (PD.order.filter((k) => ALL.includes(k as P)) as P[]) : ALL;
 
 type Calc = { p: P; format: number; paper: number; both: boolean; finish: Finish; qi: number; pages: number; urgent: boolean };
-const DEFAULT: Calc = { p: 'cards', format: 0, paper: 0, both: true, finish: 'soft', qi: 3, pages: 16, urgent: false };
+const DEFAULT: Calc = { p: ORDER[0], format: 0, paper: 0, both: true, finish: 'soft', qi: 3, pages: 16, urgent: false };
 
 function price(c: Calc) {
   const pr = PRODUCTS[c.p];
@@ -46,7 +53,7 @@ function price(c: Calc) {
   let unit = pr.unit * pr.formats[c.format][1] * pr.papers[c.paper][1] * fin[1];
   if (pr.sides && c.both) unit *= 1.35;
   if (c.p === 'catalogs') unit *= c.pages;
-  unit *= Math.pow(qty / pr.q0, -0.33);
+  if (!pr.flat) unit *= Math.pow(qty / pr.q0, -0.33);
   let total = pr.setup + (fin === FINISH.foil ? 1500 : 0) + unit * qty;
   let days = pr.days + fin[2] + (qty >= 2000 ? 1 : 0) + (c.p === 'catalogs' && c.pages > 32 ? 1 : 0);
   if (c.urgent && days > 0) { total *= 1.5; days = Math.max(1, Math.ceil(days / 2)); }
@@ -133,6 +140,19 @@ function CatalogMock({ finish = 'none', className = '' }: { finish?: Finish; cla
     </div>
   );
 }
+/* a cut strip of four document photos */
+function DocsMock({ className = '' }: { className?: string }) {
+  const face = (
+    <div className="aspect-[3/4] w-full" style={{ background: 'radial-gradient(ellipse 30% 26% at 50% 40%, #e8c4a8 0 98%, transparent 100%), radial-gradient(ellipse 52% 30% at 50% 100%, #3d4a5c 0 98%, transparent 100%), radial-gradient(ellipse 34% 22% at 50% 26%, #4a3527 0 98%, transparent 100%), #eef1f4' }} />
+  );
+  return (
+    <div className={`mk relative grid aspect-square place-items-center ${className}`}>
+      <div className="grid w-[78%] -rotate-3 grid-cols-2 gap-[3%] bg-white p-[4%] shadow-[0_16px_34px_-16px_rgb(20_20_22/.5)]">
+        {face}{face}{face}{face}
+      </div>
+    </div>
+  );
+}
 /* a few prints fanned out, the top one with a white border like a real 10 × 15 */
 function PhotoMock({ className = '' }: { className?: string }) {
   const shot = (bg: string, rot: string, x: string) => (
@@ -191,6 +211,7 @@ function Preview({ c }: { c: Calc }) {
   if (c.p === 'flyers') return <SheetMock tone="c" finish={f} className="w-[min(62%,260px)] -rotate-3" />;
   if (c.p === 'booklets') return <BookletMock finish={f} className="w-[min(100%,420px)]" />;
   if (c.p === 'catalogs') return <CatalogMock finish={f} className="w-[min(64%,280px)]" />;
+  if (c.p === 'docs') return <DocsMock className="w-[min(80%,340px)]" />;
   if (c.p === 'photo') return <PhotoMock className="w-[min(80%,340px)]" />;
   if (c.p === 'stickers') return <StickerMock film={c.paper === 1} className="w-[min(60%,240px)]" />;
   return <BagMock kraft={c.paper === 0} finish={f} className="w-[min(64%,280px)]" />;
@@ -298,7 +319,7 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
           <div className="card grid gap-6 p-6 md:p-8 lg:col-span-7">
             <div className="grid gap-6 sm:grid-cols-2">
               <Seg label="Формат" value={c.format} options={pr.formats.map(([t], i) => [i, t])} onChange={(format) => set({ format })} />
-              <Seg label={c.p === 'bags' ? 'Материал' : 'Бумага'} value={c.paper} options={pr.papers.map(([t], i) => [i, t])} onChange={(paper) => set({ paper })} />
+              {pr.papers.length > 1 && <Seg label={c.p === 'bags' ? 'Материал' : 'Бумага'} value={c.paper} options={pr.papers.map(([t], i) => [i, t])} onChange={(paper) => set({ paper })} />}
             </div>
             {pr.sides && <Seg label="Печать" value={c.both ? 1 : 0} options={[[0, 'Одна сторона'], [1, 'Две стороны']]} onChange={(v) => set({ both: v === 1 })} />}
             {finishes.length > 1 && <Seg label="Отделка" value={finishes.includes(c.finish) ? c.finish : 'none'} options={finishes.map((f) => [f, FINISH[f][0]])} onChange={(finish) => set({ finish })} />}
@@ -309,7 +330,7 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
               </label>
             )}
             <label className="grid gap-2.5">
-              <span className="flex justify-between"><span className="lbl">Тираж</span><span className="font-bold">{r.qty.toLocaleString('ru-RU')} шт</span></span>
+              <span className="flex justify-between"><span className="lbl">{pr.flat ? 'Количество' : 'Тираж'}</span><span className="font-bold">{r.qty.toLocaleString('ru-RU')} {pr.per ?? 'шт'}</span></span>
               <input type="range" min={0} max={pr.qty.length - 1} step={1} value={Math.min(c.qi, pr.qty.length - 1)} onChange={(e) => set({ qi: Number(e.target.value) })} aria-valuetext={`${r.qty} штук`} />
               <span className="flex justify-between text-[13px] text-tx-3"><span>{pr.qty[0].toLocaleString('ru-RU')}</span><span>{pr.qty[pr.qty.length - 1].toLocaleString('ru-RU')}</span></span>
             </label>
@@ -322,9 +343,9 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
           </div>
           <div className="card grid gap-5 p-6 md:p-8 lg:col-span-7 sm:grid-cols-[1fr_auto] sm:items-end" aria-live="polite">
             <div>
-              <div className="lbl">{pr.t}, {r.qty.toLocaleString('ru-RU')} шт</div>
+              <div className="lbl">{pr.t}, {r.qty.toLocaleString('ru-RU')} {pr.per ?? 'шт'}</div>
               <div className="unb mt-2 text-[clamp(38px,5vw,58px)] font-bold leading-none tracking-[-0.04em]">{rub(r.total)}</div>
-              <div className="mt-3 text-[15px] text-tx-2">{r.per * PRICE_K < 10 ? `${(r.per * PRICE_K).toFixed(2).replace('.', ',')} ₽` : rub(r.per)} за штуку · готово <b className="text-tx">{r.ready}</b></div>
+              <div className="mt-3 text-[15px] text-tx-2">{r.per * PRICE_K < 10 ? `${(r.per * PRICE_K).toFixed(2).replace('.', ',')} ₽` : rub(r.per)} {pr.per ? 'за комплект' : 'за штуку'} · готово <b className="text-tx">{r.ready}</b></div>
             </div>
             <a href="#order" className="btn btn-k ui-press ui-focus">Заказать тираж</a>
           </div>
@@ -336,6 +357,7 @@ function Calculator({ c, set }: { c: Calc; set: (p: Partial<Calc>) => void }) {
 
 /* ───────────── products ───────────── */
 const SHOWCASE: { p: P; d: string; mock: ReactNode }[] = [
+  { p: 'docs', d: 'На паспорт, загранпаспорт, визу и любые документы, за 10 минут.', mock: <DocsMock className="w-[48%]" /> },
   { p: 'photo', d: 'Печать фото, копии и распечатки при вас, за несколько минут.', mock: <PhotoMock className="w-[52%]" /> },
   { p: 'cards', d: 'Мелованная и дизайнерская бумага, софт-тач, фольга.', mock: <CardMock finish="soft" className="w-[72%] -rotate-3" /> },
   { p: 'flyers', d: 'Для раздачи, почтовых ящиков и прилавка.', mock: <SheetMock tone="y" className="w-[38%] rotate-2" /> },
@@ -350,7 +372,7 @@ function Products({ pick }: { pick: (p: P) => void }) {
       <div className="wrap">
         <h2 id="pr-title" className="h2 m-0">Что печатаем</h2>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {SHOWCASE.map(({ p, d, mock }) => (
+          {[...SHOWCASE].filter((x) => ORDER.includes(x.p)).sort((a, b) => ORDER.indexOf(a.p) - ORDER.indexOf(b.p)).map(({ p, d, mock }) => (
             <article key={p} className="card group flex flex-col overflow-hidden">
               <div className="grid aspect-[4/3] place-items-center bg-[radial-gradient(70%_60%_at_50%_45%,#fff,var(--bg-2))] transition-transform duration-500 group-hover:scale-[1.02]">{mock}</div>
               <div className="flex flex-1 flex-col p-6">
