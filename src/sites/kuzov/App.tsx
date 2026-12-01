@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
-import { brandOr, cityOr, EMBED, imgOr, phoneOr, telOf } from '@/shared/brand';
+import { brandOr, cityOr, EMBED, imgOr, param, phoneOr, PITCH, telOf } from '@/shared/brand';
 import { PitchLogo } from '@/shared/PitchLogo';
 import { BASE } from '@/lib/base';
 
@@ -10,15 +10,25 @@ const IMG = (n: string) => imgOr(n, `${BASE}img/kuzov/${n}.webp`);
 const MD = (n: string) => imgOr(n, `${BASE}img/kuzov/${n}-md.webp`);
 const PHONE = phoneOr('+7 (900) 000-00-00');
 const TEL = telOf(PHONE);
+/** Detailing studio copy on the same demo: ?v=detailing (tracker niche «Детейлинг») or pitch data.variant */
+const DET = param('v') === 'detailing' || PITCH?.data?.variant === 'detailing';
 
 /* ───────────── damage calculator data ───────────── */
-type Damage = 'scratch' | 'pdr' | 'dent' | 'replace';
-const DAMAGES: [Damage, string, number, number][] = [
-  ['scratch', 'Царапина, скол', 4500, 1],
-  ['pdr', 'Вмятина без покраски', 3500, 1],
-  ['dent', 'Вмятина с покраской', 9500, 2],
-  ['replace', 'Замена и покраска', 19000, 3],
-];
+type Damage = string;
+// [id, label, base price per part, days]
+const DAMAGES: [Damage, string, number, number][] = DET
+  ? [
+      ['polish', 'Полировка', 2500, 1],
+      ['ceramic', 'Керамика', 3500, 1],
+      ['ppf', 'Антигравийная плёнка', 9000, 2],
+      ['wrap', 'Оклейка в цвет', 11000, 2],
+    ]
+  : [
+      ['scratch', 'Царапина, скол', 4500, 1],
+      ['pdr', 'Вмятина без покраски', 3500, 1],
+      ['dent', 'Вмятина с покраской', 9500, 2],
+      ['replace', 'Замена и покраска', 19000, 3],
+    ];
 const CLASSES: [string, string, number][] = [
   ['s', 'Малый класс', 0.9],
   ['m', 'Седан', 1],
@@ -41,8 +51,8 @@ const PANELS: Panel[] = [
 
 function CarCalc() {
   const [cls, setCls] = useState('m');
-  const [sel, setSel] = useState<Record<string, Damage>>({ fd: 'dent' });
-  const [active, setActive] = useState<string>('fd');
+  const [sel, setSel] = useState<Record<string, Damage>>(DET ? { hood: 'ppf', fb: 'ppf' } : { fd: 'dent' });
+  const [active, setActive] = useState<string>(DET ? 'hood' : 'fd');
   const mult = CLASSES.find((c) => c[0] === cls)![2];
   const rows = PANELS.filter((p) => sel[p.id]).map((p) => {
     const d = DAMAGES.find((x) => x[0] === sel[p.id])!;
@@ -53,7 +63,7 @@ function CarCalc() {
   const ap = PANELS.find((p) => p.id === active);
   const pick = (id: string) => {
     setActive(id);
-    setSel((s) => (s[id] ? s : { ...s, [id]: 'scratch' }));
+    setSel((s) => (s[id] ? s : { ...s, [id]: DAMAGES[0][0] }));
   };
   const key = (e: KeyboardEvent, id: string) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -65,8 +75,8 @@ function CarCalc() {
     <section id="calc" className="py-20 md:py-28" aria-labelledby="calc-title">
       <div className="wrap">
         <div className="grid gap-5 md:grid-cols-12 md:items-end">
-          <h2 id="calc-title" className="h2 m-0 md:col-span-7">Нажмите на повреждённую деталь</h2>
-          <p className="lead m-0 md:col-span-5">Выберите детали и тип повреждения — посчитаем стоимость и срок. Точную цену назовём после осмотра или по фото.</p>
+          <h2 id="calc-title" className="h2 m-0 md:col-span-7">{DET ? 'Отметьте детали, которые защитить' : 'Нажмите на повреждённую деталь'}</h2>
+          <p className="lead m-0 md:col-span-5">{DET ? 'Выберите детали и что с ними сделать: посчитаем стоимость и срок. Точную цену назовём после осмотра машины.' : 'Выберите детали и тип повреждения — посчитаем стоимость и срок. Точную цену назовём после осмотра или по фото.'}</p>
         </div>
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
           <div className="min-w-0 rounded-[12px] bg-bg-2 p-4 md:p-8 lg:col-span-8" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
@@ -117,7 +127,7 @@ function CarCalc() {
                     </button>
                   )}
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={`Повреждение: ${ap.name}`}>
+                <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={`${DET ? 'Услуга' : 'Повреждение'}: ${ap.name}`}>
                   {DAMAGES.map(([id, t]) => (
                     <button key={id} type="button" role="radio" aria-checked={sel[ap.id] === id} onClick={() => setSel((s) => ({ ...s, [ap.id]: id }))} className="chip ui-press ui-press--on-dark ui-focus">{t}</button>
                   ))}
@@ -147,7 +157,7 @@ function CarCalc() {
                 </div>
                 <div className="text-right text-[15px] text-tx-2">{days ? `${days} ${days === 1 ? 'день' : days < 5 ? 'дня' : 'дней'}` : ''}</div>
               </div>
-              <a href="#photo" className="btn btn-y ui-press ui-focus mt-6 w-full">Уточнить по фото</a>
+              <a href="#photo" className="btn btn-y ui-press ui-focus mt-6 w-full">{DET ? 'Записаться на осмотр' : 'Уточнить по фото'}</a>
             </div>
           </div>
         </div>
@@ -196,12 +206,13 @@ function PhotoEstimate() {
     <section id="photo" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="photo-title">
       <div className="wrap grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <h2 id="photo-title" className="h2 m-0">Оценка по фото за 15 минут</h2>
-          <p className="lead mt-5">Сфотографируйте повреждение с двух-трёх ракурсов и оставьте телефон. Мастер посмотрит и пришлёт точную стоимость в мессенджер.</p>
+          <h2 id="photo-title" className="h2 m-0">{DET ? 'Оценка по фото' : 'Оценка по фото за 15 минут'}</h2>
+          <p className="lead mt-5">{DET ? 'Сфотографируйте машину и оставьте телефон. Мастер посмотрит состояние лака и пришлёт стоимость в мессенджер.' : 'Сфотографируйте повреждение с двух-трёх ракурсов и оставьте телефон. Мастер посмотрит и пришлёт точную стоимость в мессенджер.'}</p>
           <ul className="m-0 mt-6 grid list-none gap-2 p-0 text-[15px] text-tx-2">
-            <li>— Снимайте при дневном свете</li>
-            <li>— Одно фото издалека, два — вблизи</li>
-            <li>— Если есть, добавьте фото СТС с кодом краски</li>
+            {(DET
+              ? ['— Снимайте при дневном свете', '— Машину целиком и капот вблизи', '— Напишите марку и год, если фото не видно']
+              : ['— Снимайте при дневном свете', '— Одно фото издалека, два — вблизи', '— Если есть, добавьте фото СТС с кодом краски']
+            ).map((t) => <li key={t}>{t}</li>)}
           </ul>
         </div>
         <form className="lg:col-span-7" onSubmit={submit} noValidate>
@@ -257,8 +268,8 @@ function PhotoEstimate() {
 function Hero() {
   return (
     <section className="relative flex min-h-[100svh] flex-col overflow-hidden" aria-label="Главный экран">
-      <img src={IMG('hero')} alt="Автомобиль на подъёмнике в кузовном цехе" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgb(15 17 19 / .7) 0%, rgb(15 17 19 / .1) 30%, rgb(15 17 19 / .55) 62%, rgb(15 17 19 / .97) 100%)' }} />
+      <img src={IMG(DET ? 'buff' : 'hero')} alt={DET ? 'Полировка автомобиля в студии' : 'Автомобиль на подъёмнике в кузовном цехе'} className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0" style={{ background: DET ? 'linear-gradient(90deg, rgb(15 17 19 / .78) 0%, rgb(15 17 19 / .35) 55%, rgb(15 17 19 / .1) 100%), linear-gradient(180deg, rgb(15 17 19 / .7) 0%, rgb(15 17 19 / .2) 30%, rgb(15 17 19 / .6) 62%, rgb(15 17 19 / .97) 100%)' : 'linear-gradient(180deg, rgb(15 17 19 / .7) 0%, rgb(15 17 19 / .1) 30%, rgb(15 17 19 / .55) 62%, rgb(15 17 19 / .97) 100%)' }} />
       <header className="relative z-10">
         <div className="wrap flex h-[76px] items-center justify-between gap-4">
           <a href="#" className="ui-dim ui-focus flex min-w-0 items-center gap-3 text-tx no-underline" aria-label={`${BRAND}, наверх`}>
@@ -275,23 +286,31 @@ function Hero() {
         </div>
       </header>
       <div className="wrap relative z-10 mt-auto pb-12 pt-24">
-        <div className="lbl text-y">Кузовной ремонт · {CITY}</div>
-        <h1 className="h1 m-0 mt-4 max-w-[12ch]">Вернём машине заводской вид</h1>
-        <p className="lead mb-0 mt-5 max-w-[34rem]">Кузовной ремонт, покраска в камере и удаление вмятин без покраски. Работаем со страховыми по ОСАГО и КАСКО.</p>
+        <div className="lbl text-y">{DET ? 'Детейлинг' : 'Кузовной ремонт'} · {CITY}</div>
+        <h1 className="h1 m-0 mt-4 max-w-[12ch]">{DET ? 'Защитим лак и вернём блеск' : 'Вернём машине заводской вид'}</h1>
+        <p className="lead mb-0 mt-5 max-w-[34rem]">{DET ? 'Антигравийная плёнка, керамика, полировка и оклейка в цвет. Клеим в закрытом боксе, без пыли.' : 'Кузовной ремонт, покраска в камере и удаление вмятин без покраски. Работаем со страховыми по ОСАГО и КАСКО.'}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href="#calc" className="btn btn-y ui-press ui-focus">Рассчитать ремонт</a>
+          <a href="#calc" className="btn btn-y ui-press ui-focus">{DET ? 'Рассчитать стоимость' : 'Рассчитать ремонт'}</a>
           <a href="#photo" className="btn btn-g ui-press ui-press--on-dark ui-focus">Оценить по фото</a>
         </div>
       </div>
       <div className="hazard relative z-10" aria-hidden="true" />
       <div className="relative z-10 bg-bg">
         <div className="wrap grid grid-cols-2 gap-y-4 py-6 md:grid-cols-4">
-          {[
-            ['Камера', 'покраска без пыли'],
-            ['Подбор цвета', 'спектрофотометром'],
-            ['Гарантия', '2 года на покраску'],
-            ['Страховые', 'ОСАГО и КАСКО'],
-          ].map(([a, b]) => (
+          {(DET
+            ? [
+                ['Бокс', 'чистый, со светом'],
+                ['Плёнка', 'выкройка под модель'],
+                ['Гарантия', 'на плёнку и керамику'],
+                ['Фото', 'до и после работы'],
+              ]
+            : [
+                ['Камера', 'покраска без пыли'],
+                ['Подбор цвета', 'спектрофотометром'],
+                ['Гарантия', '2 года на покраску'],
+                ['Страховые', 'ОСАГО и КАСКО'],
+              ]
+          ).map(([a, b]) => (
             <div key={a}><div className="disp text-[20px]">{a}</div><div className="text-[14px] text-tx-2">{b}</div></div>
           ))}
         </div>
@@ -300,17 +319,24 @@ function Hero() {
   );
 }
 
-const SERVICES = [
+const SERVICES = DET
+  ? [
+      { img: 'buff', t: 'Полировка', d: 'Убираем мелкие царапины и голограммы, возвращаем глубину цвета.', p: 'от 12 000 ₽' },
+      { img: 'polish', t: 'Керамика', d: 'Защитный слой на лак: машина дольше чистая, легче моется.', p: 'от 15 000 ₽' },
+      { img: 'shop', t: 'Антигравийная плёнка', d: 'Капот, бампер, фары и пороги, или вся машина целиком.', p: 'от 25 000 ₽' },
+      { img: 'wash', t: 'Детейлинг-мойка и салон', d: 'Мойка в несколько фаз, химчистка салона, озонирование.', p: 'от 3 000 ₽' },
+    ]
+  : [
   { img: 'spray', t: 'Покраска в камере', d: 'Подбираем цвет по коду и спектрофотометру, красим в закрытой камере с сушкой.', p: 'от 9 500 ₽ за деталь' },
   { img: 'shop', t: 'Кузовной ремонт', d: 'Рихтовка, замена деталей, восстановление геометрии после ДТП.', p: 'от 6 000 ₽' },
   { img: 'polish', t: 'Вмятины без покраски', d: 'Убираем вмятины от града и парковки, сохраняя заводскую краску.', p: 'от 3 500 ₽' },
   { img: 'buff', t: 'Полировка и защита', d: 'Восстановительная полировка, керамика и плёнка на уязвимые зоны.', p: 'от 7 000 ₽' },
-];
+  ];
 function Services() {
   return (
     <section id="services" className="border-t border-[var(--line)] py-20 md:py-28" aria-labelledby="svc-title">
       <div className="wrap">
-        <h2 id="svc-title" className="h2 m-0">Что делаем в цехе</h2>
+        <h2 id="svc-title" className="h2 m-0">{DET ? 'Что делаем в студии' : 'Что делаем в цехе'}</h2>
         <div className="mt-12 grid gap-4 md:grid-cols-2">
           {SERVICES.map((s) => (
             <article key={s.t} className="svc grid overflow-hidden rounded-[12px] bg-bg-2 sm:grid-cols-[42%_1fr]" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
@@ -330,17 +356,24 @@ function Services() {
   );
 }
 
-const STEPS: [string, string][] = [
+const STEPS: [string, string][] = DET
+  ? [
+      ['Осмотр', 'Смотрим лак при свете, говорим, что нужно, а что нет.'],
+      ['Цена и срок', 'Фиксируем стоимость и дату до начала работ.'],
+      ['Работа', 'Мойка, подготовка, полировка, плёнка или керамика.'],
+      ['Выдача', 'Проверяете при дневном свете, получаете гарантию.'],
+    ]
+  : [
   ['Осмотр или фото', 'Бесплатно оцениваем на месте или по фото за 15 минут.'],
   ['Смета и срок', 'Фиксируем стоимость и дату готовности до начала работ.'],
   ['Ремонт и покраска', 'Присылаем фото процесса, красим в камере.'],
   ['Выдача', 'Полируем, проверяем при вас и выдаём гарантию.'],
-];
+  ];
 function Process() {
   return (
     <section className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="pr-title">
       <div className="wrap">
-        <h2 id="pr-title" className="h2 m-0">Как проходит ремонт</h2>
+        <h2 id="pr-title" className="h2 m-0">{DET ? 'Как проходит работа' : 'Как проходит ремонт'}</h2>
         <ol className="m-0 mt-12 grid list-none gap-px overflow-hidden rounded-[12px] bg-[var(--line)] p-0 md:grid-cols-4">
           {STEPS.map(([t, d], k) => (
             <li key={t} className="bg-bg-2 p-6 md:p-7">
@@ -355,12 +388,19 @@ function Process() {
   );
 }
 
-const FAQ: [string, string][] = [
+const FAQ: [string, string][] = DET
+  ? [
+      ['Сколько держится керамика?', 'Зависит от состава и ухода, обычно от года до трёх. Скажем точнее, когда выберете состав.'],
+      ['Плёнку будет видно?', 'Плёнка прозрачная, края заворачиваем за кромку детали. Вблизи шов найти можно, со стороны нет.'],
+      ['Сколько стоит в машине целиком?', 'Посчитайте детали на схеме выше. Точную цену назовём после осмотра: она зависит от размера машины и состояния лака.'],
+      ['Сколько ждать?', 'Полировка и керамика обычно 1–2 дня, плёнка на машину целиком 3–5 дней.'],
+    ]
+  : [
   ['Будет ли видно, где красили?', 'Подбираем цвет по коду краски и спектрофотометру, делаем переходы на соседние детали. Разницу не видно даже при ярком солнце.'],
   ['Работаете со страховыми?', 'Да, по ОСАГО и КАСКО. Поможем с документами и согласованием сметы со страховой.'],
   ['Сколько ждать запчасти?', 'Популярные детали — 1–3 дня, остальные заказываем и сразу называем срок.'],
   ['Что с гарантией?', 'Гарантия 2 года на покраску и кузовные работы, прописана в заказ-наряде.'],
-];
+  ];
 function Faq() {
   return (
     <section id="faq" className="border-t border-[var(--line)] py-20 md:py-28" aria-labelledby="faq-title">
@@ -386,7 +426,7 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-tx-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="disp text-tx">{BRAND}</span> · кузовной ремонт · {CITY} · ежедневно 9:00–21:00</span>
+        <span><span className="disp text-tx">{BRAND}</span> · {DET ? 'детейлинг' : 'кузовной ремонт'} · {CITY} · ежедневно 9:00–21:00</span>
         <a href={TEL} className="ui-dim ui-focus text-tx no-underline">{PHONE}</a>
       </div>
     </footer>
@@ -395,7 +435,7 @@ function Footer() {
 
 export default function App() {
   useMemo(() => {
-    document.title = `${BRAND} — кузовной ремонт и покраска`;
+    document.title = `${BRAND} — ${DET ? 'детейлинг, плёнка и керамика' : 'кузовной ремонт и покраска'}`;
   }, []);
   return (
     <>

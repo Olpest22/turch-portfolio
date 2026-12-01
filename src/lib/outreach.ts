@@ -8,8 +8,9 @@ import { contactLine, type Channel } from './contact';
 export type Source = '2gis' | 'yandex';
 export const SOURCES: Record<Source, string> = { '2gis': 'в 2ГИС', yandex: 'на Яндекс Картах' };
 
-export type Group = 'remont' | 'mebel' | 'vyveski' | 'kuzov' | 'tipografiya' | 'foto';
+export type Group = 'remont' | 'mebel' | 'vyveski' | 'kuzov' | 'detailing' | 'tipografiya' | 'foto';
 export const groupOf = (n: string): Group => {
+  if (NICHES[n]?.variant === 'detailing') return 'detailing';
   const d = NICHES[n]?.demo ?? 'remont';
   if (d === 'kuhni' || d === 'mebel') return 'mebel';
   if (d === 'vyveski') return 'vyveski';
@@ -26,6 +27,7 @@ const WHY: Record<Group, string> = {
   vyveski: 'Клиенту проще решиться, когда он видит своё название на вывеске и цену сразу, без переписки. Заявка приходит уже с текстом и размером.',
   tipografiya: 'Визитки, буклеты и пакеты заказывают там, где сразу понятны цена и срок. Калькулятор тиража отвечает на это без звонка, а заявка приходит уже с макетом.',
   foto: 'Зал выбирают по фото и свободному времени. Когда клиент сразу видит залы, календарь и цену, он бронирует у вас, а не пишет в пять студий «а свободно ли в субботу».',
+  detailing: 'Плёнку и керамику выбирают по фото работ и цене. Когда клиент видит ваши машины и сам считает цену по деталям, он записывается к вам, а не пишет в пять студий «сколько стоит капот».',
   kuzov: 'Владелец машины хочет до приезда понять, сколько будет стоить ремонт. Схема с ценой и загрузка фото дают вам заявки, где повреждения уже видно.',
 };
 
@@ -35,6 +37,7 @@ const ORDER: Record<Group, string> = {
   mebel: 'одна кухня или шкаф',
   vyveski: 'одна вывеска',
   kuzov: 'один-два ремонта',
+  detailing: 'одна оклейка плёнкой',
   tipografiya: 'пара тиражей для постоянного клиента',
   foto: 'несколько броней зала',
 };

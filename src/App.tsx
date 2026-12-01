@@ -35,11 +35,17 @@ const DEMOS: Record<Demo, { title: string; niche: string; points: string[] }> = 
   fotostudiya: { title: 'Фотостудия', niche: 'foto', points: ['Видоискатель камеры поверх вашего зала на первом экране', 'Залы с площадью, потолками и ценой за час', 'Календарь: свободные часы, цена с допами', 'Бронь в один клик, заявка сразу вам'] },
   kuzov: { title: 'Кузовной ремонт', niche: 'kuzov', points: ['Схема машины: нажмите на деталь — увидите цену', 'Оценка по фото с загрузкой снимков', 'Услуги цеха с ценами', 'Заявка сразу с фото'] },
 };
+/* a niche can show its demo with alternate copy (?v=), e.g. detailing on the body-shop demo */
+const VARIANTS: Record<string, { title: string; niche: string; points: string[] }> = {
+  detailing: { title: 'Детейлинг', niche: 'detailing', points: ['Схема машины: отметьте детали — увидите цену', 'Плёнка, керамика, полировка, оклейка в цвет', 'Оценка по фото с загрузкой снимков', 'Запись сразу вам в мессенджер'] },
+};
+const demoInfo = (d: Demo) => (d === NICHE.demo && NICHE.variant && VARIANTS[NICHE.variant]) || DEMOS[d];
 const demoUrl = (d: Demo, embed = false) => {
   const p = new URLSearchParams();
   if (embed) p.set('embed', '1');
   if (LEAD.name) p.set('brand', LEAD.name);
   if (LEAD.city) p.set('city', LEAD.city);
+  if (NICHE.variant && d === NICHE.demo) p.set('v', NICHE.variant);
   const s = p.toString();
   return `${BASE}${d}/${s ? `?${s}` : ''}`;
 };
@@ -403,7 +409,7 @@ function LiveFrame({ src, w, h, poster, className = '' }: { src: string; w: numb
 function Examples() {
   const order: Demo[] = [NICHE.demo, ...(['remont', 'potolki', 'kuhni', 'mebel', 'vyveski', 'tipografiya', 'fotostudiya', 'kuzov'] as Demo[]).filter((d) => d !== NICHE.demo)];
   const [tab, setTab] = useState<Demo>(order[0]);
-  const d = DEMOS[tab];
+  const d = demoInfo(tab);
   return (
     <section id="examples" className="rule bg-bg-2 py-20 md:py-28" aria-labelledby="ex-title">
       <div className="wrap">
@@ -415,7 +421,7 @@ function Examples() {
           <div className="tabbar" role="tablist" aria-label="Ниши">
             {order.map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="ui-press ui-focus">
-                {DEMOS[k].title}
+                {demoInfo(k).title}
               </button>
             ))}
           </div>
