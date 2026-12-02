@@ -184,7 +184,7 @@ function Compare() {
     ro.observe(el);
     fit();
     // Paint the page first; the live example loads right after.
-    const t = window.setTimeout(() => setLoadFrame(true), 500);
+    const t = window.setTimeout(() => setLoadFrame(true), 0);
     return () => {
       ro.disconnect();
       window.clearTimeout(t);
@@ -212,7 +212,8 @@ function Compare() {
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return set(50);
-    const t = window.setTimeout(() => !st.current.touched && go(phone ? 62 : 56), frameReady ? 500 : 2600);
+    // wait for the live demo with the lead's name; only a very slow connection gets the blurred placeholder
+    const t = window.setTimeout(() => !st.current.touched && go(phone ? 62 : 56), frameReady ? 400 : 8000);
     return () => window.clearTimeout(t);
   }, [frameReady]);
 
@@ -243,7 +244,10 @@ function Compare() {
       }}
     >
       <div className="canvas" style={{ ['--cw' as string]: `${cw}px`, ['--ch' as string]: `${ch}px` }}>
-        <div className="layer-after" style={{ backgroundImage: `url(${BASE}shots/${NICHE.demo}-hero${phone ? '-m' : ''}.webp)` }}>
+        <div className="layer-after">
+          {/* the generic screenshot carries the template's own name, so it stays blurred until the live demo with the lead's name is in */}
+          <div className={`poster ${frameReady ? 'gone' : ''}`} style={{ backgroundImage: `url(${BASE}shots/${NICHE.demo}-hero${phone ? '-m' : ''}.webp)` }} />
+
           {loadFrame && (
             <iframe
               key={phone ? 'p' : 'd'}
@@ -252,7 +256,7 @@ function Compare() {
               tabIndex={-1}
               aria-hidden="true"
               className={frameReady ? 'ready' : ''}
-              onLoad={() => window.setTimeout(() => setFrameReady(true), 900)}
+              onLoad={() => window.setTimeout(() => setFrameReady(true), 250)}
             />
           )}
         </div>
@@ -260,6 +264,12 @@ function Compare() {
           <MapListing phone={phone} />
         </div>
       </div>
+      {!frameReady && xs > 22 && (
+        <div className="poster-tag" role="status">
+          <span className="poster-dot" aria-hidden="true" />
+          {named ? `Открываем сайт ${quoted}` : 'Открываем пример'}
+        </div>
+      )}
       <span className={`wtag l ${xs < 22 ? 'hide' : ''}`}>С сайтом</span>
       <span className={`wtag r ${xs > 70 ? 'hide' : ''}`}>Сейчас<span className="hidden sm:inline">: только Карты</span></span>
       <div className="divider">
