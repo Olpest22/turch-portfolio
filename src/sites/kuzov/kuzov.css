@@ -37,8 +37,8 @@ body { margin: 0; background: var(--bg); color: var(--tx); font-family: 'Onest',
 @media (min-width: 768px) { .wrap { padding-inline: 40px; } }
 
 .disp { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em; }
-.h1 { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; font-size: clamp(42px, 6.4vw, 100px); line-height: 0.92; letter-spacing: 0; text-wrap: balance; }
-.h2 { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; font-size: clamp(32px, 4vw, 58px); line-height: 0.98; text-wrap: balance; }
+.h1 { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; font-size: clamp(42px, 6.4vw, 100px); line-height: 1.08; letter-spacing: 0; text-wrap: balance; }
+.h2 { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; font-size: clamp(32px, 4vw, 58px); line-height: 1.1; text-wrap: balance; }
 .lead { font-size: clamp(16px, 1.3vw, 19px); color: var(--tx-2); }
 .lbl { font-family: 'Oswald', sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; color: var(--tx-3); }
 
