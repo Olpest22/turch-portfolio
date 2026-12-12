@@ -69,7 +69,7 @@ const FEATURE: Record<Group, string> = {
 };
 
 /** Step 0 = first message (offers free personalised first screen directly, no link), 1 and 2 = follow-ups. */
-export function message(l: LeadLike, step: number, ch?: Channel): string {
+export function message(l: LeadLike, step: number, _ch?: Channel): string {
   const direct = demoLink(l);
   const feat = FEATURE[groupOf(l.niche)];
   if (step <= 0)
