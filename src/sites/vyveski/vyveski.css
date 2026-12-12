@@ -77,5 +77,24 @@ details.faq .plus { transition: rotate .3s var(--e); }
 details.faq[open] .plus { rotate: 45deg; }
 details.faq::details-content { block-size: 0; overflow: hidden; transition: block-size .35s var(--e), content-visibility .35s allow-discrete; }
 details.faq[open]::details-content { block-size: auto; }
+/* B2B outdoor advertising variant (?v=reklama): strict graphite + industrial amber, no bar-neon pink */
+:root[data-variant='reklama'] {
+  --bg: #0c0d11;
+  --bg-2: #14161c;
+  --bg-3: #1c1f27;
+  --pink: #ff7a1a;
+  --color-pink: #ff7a1a;
+  --ui-focus-ring: #ff7a1a;
+  accent-color: #ff7a1a;
+}
+:root[data-variant='reklama'] .btn-a { background: var(--pink); color: #160a00; }
+:root[data-variant='reklama'] .btn-a:hover { background: #ff9140; box-shadow: 0 0 28px -4px rgb(255 122 26 / 0.55); }
+:root[data-variant='reklama'] input[type='range'].rng::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(255 122 26 / .32), 0 0 14px rgb(255 122 26 / .65); }
+
+.banner-sign { background: linear-gradient(135deg, #1b1f29, #10131a); color: #f6f3fb; border: 2px solid color-mix(in srgb, var(--c) 75%, #fff); box-shadow: 0 24px 50px -12px rgb(0 0 0 / .75); border-radius: 6px; position: relative; }
+.banner-sign::before, .banner-sign::after { content: ''; position: absolute; left: 10px; right: 10px; height: 6px; background: radial-gradient(circle, rgb(255 255 255 / .45) 2px, transparent 2.5px) left center / 28px 6px repeat-x; }
+.banner-sign::before { top: 8px; }
+.banner-sign::after { bottom: 8px; }
+
 .tile img { transition: transform 1s var(--e), filter .5s; }
 .tile:hover img { transform: scale(1.04); }

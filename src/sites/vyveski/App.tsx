@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
-import { brandOr, cityOr, EMBED, imgOr, phoneOr, telOf } from '@/shared/brand';
+import { brandOr, cityOr, EMBED, imgOr, param, phoneOr, PITCH, telOf } from '@/shared/brand';
 import { PitchLogo } from '@/shared/PitchLogo';
 import { BASE } from '@/lib/base';
 
@@ -10,26 +10,51 @@ const IMG = (n: string) => imgOr(n, `${BASE}img/vyveski/${n}.webp`);
 const MD = (n: string) => imgOr(n, `${BASE}img/vyveski/${n}-md.webp`);
 const PHONE = phoneOr('+7 (900) 000-00-00');
 const TEL = telOf(PHONE);
+/** Full-cycle outdoor advertising / production shop variant (?v=reklama) */
+const REK = param('v') === 'reklama' || PITCH?.data?.variant === 'reklama';
+if (REK && typeof document !== 'undefined') document.documentElement.dataset.variant = 'reklama';
 
-const COLORS: [string, string][] = [
-  ['#ff4fa3', 'Розовый'],
-  ['#ff3b3b', 'Красный'],
-  ['#3fa9ff', 'Синий'],
-  ['#45f0b0', 'Мятный'],
-  ['#ffd23f', 'Жёлтый'],
-  ['#fff6e6', 'Тёплый белый'],
-];
-type Kind = 'neon' | 'channel' | 'box';
-const KINDS: [Kind, string, string][] = [
-  ['neon', 'Неон', 'Гибкий неон на прозрачной подложке'],
-  ['channel', 'Объёмные буквы', 'Световые буквы из акрила и металла'],
-  ['box', 'Лайтбокс', 'Световой короб с плёнкой'],
-];
-const FONTS: [string, string][] = [
-  ["'Comfortaa', sans-serif", 'Округлый'],
-  ["'Caveat', cursive", 'Рукописный'],
-  ["'Oswald', sans-serif", 'Строгий'],
-];
+const COLORS: [string, string][] = REK
+  ? [
+      ['#fff6e6', 'Тёплый белый'],
+      ['#ff7a1a', 'Оранжевый'],
+      ['#3fa9ff', 'Синий'],
+      ['#ff3b3b', 'Красный'],
+      ['#ffd23f', 'Жёлтый'],
+      ['#45f0b0', 'Мятный'],
+    ]
+  : [
+      ['#ff4fa3', 'Розовый'],
+      ['#ff3b3b', 'Красный'],
+      ['#3fa9ff', 'Синий'],
+      ['#45f0b0', 'Мятный'],
+      ['#ffd23f', 'Жёлтый'],
+      ['#fff6e6', 'Тёплый белый'],
+    ];
+type Kind = 'neon' | 'channel' | 'box' | 'banner';
+const KINDS: [Kind, string, string][] = REK
+  ? [
+      ['channel', 'Объёмные буквы', 'Световые буквы из акрила и металла на фасад'],
+      ['box', 'Световой короб', 'Лайтбокс с плёнкой или УФ-печатью'],
+      ['banner', 'Баннер / печать', 'Широкоформатная печать на баннере с люверсами'],
+      ['neon', 'Неон', 'Гибкий неон для витрин и интерьеров'],
+    ]
+  : [
+      ['neon', 'Неон', 'Гибкий неон на прозрачной подложке'],
+      ['channel', 'Объёмные буквы', 'Световые буквы из акрила и металла'],
+      ['box', 'Лайтбокс', 'Световой короб с плёнкой'],
+    ];
+const FONTS: [string, string][] = REK
+  ? [
+      ["'Oswald', sans-serif", 'Строгий'],
+      ["'Rubik', sans-serif", 'Деловой'],
+      ["'Comfortaa', sans-serif", 'Округлый'],
+    ]
+  : [
+      ["'Comfortaa', sans-serif", 'Округлый'],
+      ["'Caveat', cursive", 'Рукописный'],
+      ["'Oswald', sans-serif", 'Строгий'],
+    ];
 
 /* ───────────── shared sign renderer ───────────── */
 function Sign({ text, kind, color, font, size, animate }: { text: string; kind: Kind; color: string; font: string; size: string; animate?: boolean }) {
@@ -37,6 +62,13 @@ function Sign({ text, kind, color, font, size, animate }: { text: string; kind: 
   if (kind === 'box') {
     return (
       <div className="lightbox inline-block px-[0.55em] py-[0.25em] font-bold" style={style}>
+        {text}
+      </div>
+    );
+  }
+  if (kind === 'banner') {
+    return (
+      <div className="banner-sign inline-block px-[0.75em] py-[0.42em] font-bold uppercase tracking-[0.04em]" style={style}>
         {text}
       </div>
     );
@@ -54,12 +86,18 @@ function Header() {
     <header className="absolute inset-x-0 top-0 z-30">
       <div className="wrap flex h-[76px] items-center justify-between gap-4">
         <a href="#" className="ui-dim ui-focus flex min-w-0 items-center gap-3 text-tx no-underline" aria-label={`${BRAND}, наверх`}>
-          <PitchLogo chip><span className="neon text-[26px] font-bold" style={{ ['--c' as string]: 'var(--pink)', fontFamily: "'Comfortaa'" } as CSSProperties}>{BRAND.slice(0, 1)}</span></PitchLogo>
+          <PitchLogo chip>
+            {REK ? (
+              <span className="grid h-8 w-8 place-items-center rounded-[8px] bg-pink text-[17px] font-extrabold text-[#160a00]">{BRAND.slice(0, 1)}</span>
+            ) : (
+              <span className="neon text-[26px] font-bold" style={{ ['--c' as string]: 'var(--pink)', fontFamily: "'Comfortaa'" } as CSSProperties}>{BRAND.slice(0, 1)}</span>
+            )}
+          </PitchLogo>
           <span className="truncate text-[17px] font-bold tracking-[0.06em]">{BRAND}</span>
         </a>
         <nav className="hidden items-center gap-7 text-[15px] text-tx-2 md:flex" aria-label="Разделы">
           <a href="#build" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Конструктор</a>
-          <a href="#types" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Виды вывесок</a>
+          <a href="#types" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">{REK ? 'Услуги' : 'Виды вывесок'}</a>
           <a href="#works" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Работы</a>
           <a href="#faq" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Вопросы</a>
         </nav>
@@ -79,18 +117,31 @@ function Hero() {
   return (
     <section className="relative flex min-h-[100svh] flex-col overflow-hidden" aria-label="Главный экран">
       <img src={IMG('wall')} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(.42) saturate(.9)' }} />
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(70% 55% at 50% 40%, rgb(255 79 163 / .16), transparent 70%), linear-gradient(180deg, rgb(11 10 15 / .55), transparent 30%, transparent 55%, rgb(11 10 15 / .96))' }} />
+      <div className="absolute inset-0" style={{ background: REK ? 'radial-gradient(65% 50% at 50% 38%, rgb(255 122 26 / .14), transparent 70%), linear-gradient(180deg, rgb(12 13 17 / .72), rgb(12 13 17 / .55) 45%, rgb(12 13 17 / .97))' : 'radial-gradient(70% 55% at 50% 40%, rgb(255 79 163 / .16), transparent 70%), linear-gradient(180deg, rgb(11 10 15 / .55), transparent 30%, transparent 55%, rgb(11 10 15 / .96))' }} />
       <Header />
       <div className="wrap relative z-10 flex flex-1 flex-col items-center justify-center pb-10 pt-28 text-center">
-        <div className="min-h-[1.3em] max-w-full px-2" style={{ fontSize: 'clamp(48px, 11vw, 150px)' }}>
-          <div className={on ? '' : 'opacity-0'}>
-            <Sign text={BRAND} kind="neon" color="#ff4fa3" font="'Comfortaa', sans-serif" size="1em" animate={on} />
-          </div>
-        </div>
-        <h1 className="h1 m-0 mt-10 max-w-[18ch]">Вывески, которые видно с другого конца улицы</h1>
-        <p className="lead mx-auto mb-0 mt-5 max-w-[34rem]">Неон, объёмные световые буквы и лайтбоксы. Делаем дизайн, согласуем и монтируем за 5–7 дней.</p>
+        {REK ? (
+          <>
+            <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-pink">Рекламно-производственная компания · {CITY}</div>
+            <div className="mt-4 min-h-[1.2em] max-w-full px-2" style={{ fontSize: 'clamp(44px, 9.5vw, 124px)' }}>
+              <Sign text={BRAND} kind="channel" color="#fff6e6" font="'Oswald', sans-serif" size="1em" />
+            </div>
+            <h1 className="h1 m-0 mt-7 max-w-[19ch]">Наружная реклама и вывески для бизнеса</h1>
+            <p className="lead mx-auto mb-0 mt-5 max-w-[38rem]">Объёмные буквы, световые короба, баннеры, широкоформатная печать и таблички. Собственное производство и монтаж за 5–7 дней.</p>
+          </>
+        ) : (
+          <>
+            <div className="min-h-[1.3em] max-w-full px-2" style={{ fontSize: 'clamp(48px, 11vw, 150px)' }}>
+              <div className={on ? '' : 'opacity-0'}>
+                <Sign text={BRAND} kind="neon" color="#ff4fa3" font="'Comfortaa', sans-serif" size="1em" animate={on} />
+              </div>
+            </div>
+            <h1 className="h1 m-0 mt-10 max-w-[18ch]">Вывески, которые видно с другого конца улицы</h1>
+            <p className="lead mx-auto mb-0 mt-5 max-w-[34rem]">Неон, объёмные световые буквы и лайтбоксы. Делаем дизайн, согласуем и монтируем за 5–7 дней.</p>
+          </>
+        )}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a href="#build" className="btn btn-a ui-press ui-focus">Собрать вывеску</a>
+          <a href="#build" className="btn btn-a ui-press ui-focus">{REK ? 'Рассчитать стоимость' : 'Собрать вывеску'}</a>
           <a href="#works" className="btn btn-b ui-press ui-press--on-dark ui-focus">Наши работы</a>
         </div>
       </div>
@@ -109,7 +160,7 @@ function Hero() {
 /* ───────────── constructor ───────────── */
 function Builder() {
   const [text, setText] = useState(BRAND.length <= 18 ? BRAND : 'Кофейня');
-  const [kind, setKind] = useState<Kind>('neon');
+  const [kind, setKind] = useState<Kind>(REK ? 'channel' : 'neon');
   const [color, setColor] = useState(COLORS[0][0]);
   const [font, setFont] = useState(FONTS[0][0]);
   const [h, setH] = useState(40);
@@ -120,8 +171,10 @@ function Builder() {
     if (kind === 'neon') p = chars * (900 + h * 32);
     if (kind === 'channel') p = chars * (1400 + h * 55);
     if (kind === 'box') p = Math.max(0.4, (text.length * h * 0.62 * (h + 12)) / 10000) * 21000;
+    if (kind === 'banner') p = Math.max(1.2, (text.length * h * 0.7 * (h + 25)) / 10000) * 1900 + 2500;
     if (outdoor) p *= 1.18;
-    return Math.max(6900, Math.round(p / 100) * 100);
+    const min = kind === 'banner' ? 3500 : 6900;
+    return Math.max(min, Math.round(p / 100) * 100);
   }, [chars, h, kind, outdoor, text]);
   const widthM = ((text.length * h * 0.62) / 100).toFixed(1);
   return (
@@ -190,12 +243,19 @@ function Builder() {
 }
 
 /* ───────────── types ───────────── */
-const TYPES = [
-  { img: 'rockstar', t: 'Неоновые вывески', d: 'Гибкий неон: светится ровно, не греется, служит 5–7 лет. Для фасадов и интерьеров.', p: 'от 9 900 ₽' },
-  { img: 'lightbox', t: 'Световые короба', d: 'Лайтбоксы с плёнкой или печатью. Видно ночью издалека, легко заменить изображение.', p: 'от 14 000 ₽' },
-  { img: 'dream', t: 'Объёмные буквы', d: 'Акрил и металл, подсветка лицевая или контражурная. Главная вывеска фасада.', p: 'от 1 900 ₽ за букву' },
-  { img: 'white', t: 'Интерьерные надписи', d: 'Фразы и логотипы для кафе, салонов и офисов. Делаем по вашему эскизу.', p: 'от 6 900 ₽' },
-];
+const TYPES = REK
+  ? [
+      { img: 'dream', t: 'Объёмные световые буквы', d: 'Акрил, ПВХ и металл, лицевая или контражурная подсветка. Главная вывеска для фасада и ТЦ.', p: 'от 1 900 ₽ за букву' },
+      { img: 'lightbox', t: 'Световые короба и лайтбоксы', d: 'Фасадные и интерьерные короба с УФ-печатью или плёнкой. Видно издалека днём и ночью.', p: 'от 14 000 ₽' },
+      { img: 'street', t: 'Широкоформатная печать и баннеры', d: 'Баннеры с люверсами, сетка, самоклейка и оформление витрин. Печатаем на собственном оборудовании.', p: 'от 650 ₽/м²' },
+      { img: 'white', t: 'Таблички, стенды и полиграфия', d: 'Режимники, указатели, информационные стенды, наклейки и брендирование под ключ.', p: 'от 2 500 ₽' },
+    ]
+  : [
+      { img: 'rockstar', t: 'Неоновые вывески', d: 'Гибкий неон: светится ровно, не греется, служит 5–7 лет. Для фасадов и интерьеров.', p: 'от 9 900 ₽' },
+      { img: 'lightbox', t: 'Световые короба', d: 'Лайтбоксы с плёнкой или печатью. Видно ночью издалека, легко заменить изображение.', p: 'от 14 000 ₽' },
+      { img: 'dream', t: 'Объёмные буквы', d: 'Акрил и металл, подсветка лицевая или контражурная. Главная вывеска фасада.', p: 'от 1 900 ₽ за букву' },
+      { img: 'white', t: 'Интерьерные надписи', d: 'Фразы и логотипы для кафе, салонов и офисов. Делаем по вашему эскизу.', p: 'от 6 900 ₽' },
+    ];
 function Types() {
   return (
     <section id="types" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="types-title">
@@ -222,17 +282,25 @@ function Types() {
 
 /* ───────────── works ───────────── */
 function Works() {
-  const items: [string, string][] = [
-    ['open', 'Вывеска на витрину'],
-    ['hello', 'Неон для кофейни'],
-    ['red', 'Надпись в бар'],
-    ['street', 'Фасад магазина'],
-    ['lightbox', 'Световой короб'],
-  ];
+  const items: [string, string][] = REK
+    ? [
+        ['street', 'Фасад торговой точки'],
+        ['lightbox', 'Световой короб'],
+        ['open', 'Оформление витрины'],
+        ['white', 'Интерьерная вывеска'],
+        ['dream', 'Объёмные буквы'],
+      ]
+    : [
+        ['open', 'Вывеска на витрину'],
+        ['hello', 'Неон для кофейни'],
+        ['red', 'Надпись в бар'],
+        ['street', 'Фасад магазина'],
+        ['lightbox', 'Световой короб'],
+      ];
   return (
     <section id="works" className="py-20 md:py-28" aria-labelledby="works-title">
       <div className="wrap">
-        <h2 id="works-title" className="h2 m-0">Вывески, которые уже горят</h2>
+        <h2 id="works-title" className="h2 m-0">{REK ? 'Реализованные объекты' : 'Вывески, которые уже горят'}</h2>
         <div className="mt-12 grid auto-rows-[220px] grid-cols-2 gap-3 md:auto-rows-[260px] md:grid-cols-4">
           {items.map(([img, t], k) => (
             <figure key={img} className={`tile relative m-0 overflow-hidden rounded-[18px] ${k === 0 ? 'col-span-2 row-span-2' : ''}`}>
@@ -257,11 +325,15 @@ function Process() {
   return (
     <section className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="proc-title">
       <div className="wrap">
-        <h2 id="proc-title" className="h2 m-0 max-w-[16ch]">От идеи до света за неделю</h2>
+        <h2 id="proc-title" className="h2 m-0 max-w-[16ch]">{REK ? 'От замера до монтажа за неделю' : 'От идеи до света за неделю'}</h2>
         <ol className="m-0 mt-12 grid list-none gap-8 p-0 md:grid-cols-4">
           {STEPS.map(([t, d], k) => (
             <li key={t}>
-              <div className="neon text-[44px] font-bold leading-none" style={{ ['--c' as string]: COLORS[k % COLORS.length][0], fontFamily: "'Comfortaa'" } as CSSProperties}>{k + 1}</div>
+              {REK ? (
+                <div className="text-[40px] font-extrabold leading-none text-pink" style={{ fontFamily: "'Oswald', sans-serif" }}>0{k + 1}</div>
+              ) : (
+                <div className="neon text-[44px] font-bold leading-none" style={{ ['--c' as string]: COLORS[k % COLORS.length][0], fontFamily: "'Comfortaa'" } as CSSProperties}>{k + 1}</div>
+              )}
               <h3 className="m-0 mt-5 text-[20px] font-bold">{t}</h3>
               <p className="mb-0 mt-2 text-tx-2">{d}</p>
             </li>
@@ -338,7 +410,7 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-tx-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="font-bold text-tx">{BRAND}</span> · вывески и неон · {CITY}</span>
+        <span><span className="font-bold text-tx">{BRAND}</span> · {REK ? 'наружная реклама и вывески' : 'вывески и неон'} · {CITY}</span>
         <a href={TEL} className="ui-dim ui-focus text-tx no-underline">{PHONE}</a>
       </div>
     </footer>
@@ -348,7 +420,7 @@ function Footer() {
 export default function App() {
   const ref = useRef(false);
   useEffect(() => {
-    if (!ref.current) document.title = `${BRAND} — вывески, неон и объёмные буквы`;
+    if (!ref.current) document.title = REK ? `${BRAND} — наружная реклама, вывески и печать` : `${BRAND} — вывески, неон и объёмные буквы`;
     ref.current = true;
   }, []);
   return (

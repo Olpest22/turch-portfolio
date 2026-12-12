@@ -3,7 +3,7 @@ import CountUp from '@/shared/rb/CountUp';
 import FlowingMenu from '@/shared/rb/FlowingMenu';
 import BlurText from '@/shared/rb/BlurText';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
-import { brandOr, cityOr, EMBED, imgOr, phoneOr, telOf } from '@/shared/brand';
+import { brandOr, cityOr, EMBED, imgOr, param, phoneOr, PITCH, telOf } from '@/shared/brand';
 import { PitchLogo } from '@/shared/PitchLogo';
 import { BASE } from '@/lib/base';
 
@@ -14,6 +14,8 @@ const PHONE = phoneOr('+7 (900) 000-00-00');
 const TEL = telOf(PHONE);
 const IMG = (n: string) => imgOr(n, `${BASE}img/remont/${n}.webp`);
 const MD = (n: string) => imgOr(n, `${BASE}img/remont/${n}-md.webp`);
+/** Private house construction variant (?v=doma or pitch data.variant) */
+const DOMA = param('v') === 'doma' || PITCH?.data?.variant === 'doma';
 
 /* ───────────────────────── decode label (Monolith) ───────────────────────── */
 const GLYPHS = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ0123456789/+';
@@ -40,13 +42,21 @@ function Decode({ text, className, trigger = 0 }: { text: string; className?: st
 }
 
 /* ───────────────────────── hero chapters ───────────────────────── */
-const CHAPTERS = [
-  { key: 'ЗАМЕР', img: 'hero', h: ['Ремонт под ключ', 'без вашего участия'], p: 'Смета до начала работ, фиксированная цена в договоре и фотоотчёт каждую неделю. Вы приезжаете, когда пора забирать ключи.' },
-  { key: 'ДИЗАЙН', img: 'living', h: ['Проект, где учтена', 'каждая розетка'], p: 'Планировка, развёртки стен, свет и мебель. Рабочие чертежи, по которым бригада работает без звонков вам.' },
-  { key: 'ЧЕРНОВЫЕ', img: 'raw', h: ['Стены ровнее,', 'чем требует СНиП'], p: 'Демонтаж, электрика, сантехника, стяжка и штукатурка по маякам. Скрытые работы сдаём по фото и актам.' },
-  { key: 'ЧИСТОВЫЕ', img: 'kitchen', h: ['Отделка, которую', 'хочется трогать'], p: 'Плитка с совпадением швов, покраска в три слоя, двери скрытого монтажа. Материалы закупаем сами по оптовым ценам.' },
-  { key: 'СДАЧА', img: 'bedroom', h: ['Чистая квартира', 'и ключи в руках'], p: 'Клининг, проверка по чек-листу из 120 пунктов и гарантия 5 лет на все работы, прописанная в договоре.' },
-];
+const CHAPTERS = DOMA
+  ? [
+      { key: 'ПРОЕКТ', img: 'hero', h: ['Строим дома под ключ', 'с фиксированной сметой'], p: 'Индивидуальный проект, смета до старта стройки и фотоотчёт каждую неделю. Строим из газобетона, кирпича и каркаса с гарантией по договору.' },
+      { key: 'ФУНДАМЕНТ', img: 'raw', h: ['Надёжная основа', 'под ваш участок'], p: 'Геология, дренаж и расчёт нагрузок до заливки. Монолитная плита, лента или сваи — подбираем конструктив под грунт.' },
+      { key: 'КОРОБКА', img: 'living', h: ['Тёплые стены', 'и ровная геометрия'], p: 'Кладка газобетона или сборка каркаса, армопояс, перекрытия и кровля. Каждый скрытый этап сдаём по фото и актам.' },
+      { key: 'ИНЖЕНЕРИЯ', img: 'kitchen', h: ['Отопление, вода', 'и электрика под ключ'], p: 'Котельная, тёплый пол, разводка воды, канализации и электрики. Дом готов к чистовой отделке без переделок.' },
+      { key: 'СДАЧА', img: 'bedroom', h: ['Готовый дом', 'и ключи в руках'], p: 'Приёмка по чек-листу, передача исполнительных схем и гарантия 5 лет на конструктив и кровлю.' },
+    ]
+  : [
+      { key: 'ЗАМЕР', img: 'hero', h: ['Ремонт под ключ', 'без вашего участия'], p: 'Смета до начала работ, фиксированная цена в договоре и фотоотчёт каждую неделю. Вы приезжаете, когда пора забирать ключи.' },
+      { key: 'ДИЗАЙН', img: 'living', h: ['Проект, где учтена', 'каждая розетка'], p: 'Планировка, развёртки стен, свет и мебель. Рабочие чертежи, по которым бригада работает без звонков вам.' },
+      { key: 'ЧЕРНОВЫЕ', img: 'raw', h: ['Стены ровнее,', 'чем требует СНиП'], p: 'Демонтаж, электрика, сантехника, стяжка и штукатурка по маякам. Скрытые работы сдаём по фото и актам.' },
+      { key: 'ЧИСТОВЫЕ', img: 'kitchen', h: ['Отделка, которую', 'хочется трогать'], p: 'Плитка с совпадением швов, покраска в три слоя, двери скрытого монтажа. Материалы закупаем сами по оптовым ценам.' },
+      { key: 'СДАЧА', img: 'bedroom', h: ['Чистая квартира', 'и ключи в руках'], p: 'Клининг, проверка по чек-листу из 120 пунктов и гарантия 5 лет на все работы, прописанная в договоре.' },
+    ];
 
 function Hero() {
   const [i, setI] = useState(0);
@@ -150,7 +160,7 @@ function Hero() {
               Смета
             </a>
             <a href="#lead" className="btn btn-cream ui-press ui-focus anim-settle" style={{ animationDelay: '360ms' }}>
-              Замер
+              {DOMA ? 'Консультация' : 'Замер'}
             </a>
           </div>
         </div>
@@ -246,12 +256,19 @@ function SectionHead({ label, title, children, full }: { label: string; title: s
 
 /* ───────────────────────── stats ───────────────────────── */
 function Stats() {
-  const items: [number, string, string][] = [
-    [12, ' лет', 'на рынке ремонта'],
-    [640, '+', 'квартир сдали под ключ'],
-    [5, ' лет', 'гарантия по договору'],
-    [0, ' ₽', 'смета и выезд инженера'],
-  ];
+  const items: [number, string, string][] = DOMA
+    ? [
+        [10, ' лет', 'строим частные дома'],
+        [140, '+', 'домов сдали под ключ'],
+        [5, ' лет', 'гарантия на конструктив'],
+        [0, ' ₽', 'выезд на участок и смета'],
+      ]
+    : [
+        [12, ' лет', 'на рынке ремонта'],
+        [640, '+', 'квартир сдали под ключ'],
+        [5, ' лет', 'гарантия по договору'],
+        [0, ' ₽', 'смета и выезд инженера'],
+      ];
   return (
     <section className="border-y border-[var(--line)] bg-bg-2">
       <div className="wrap grid grid-cols-2 md:grid-cols-4">
@@ -273,13 +290,18 @@ function Services() {
   return (
     <section id="services" className="py-24 md:py-32">
       <div className="wrap">
-        <SectionHead label="Что делаем" title="Квартира целиком или одна комната">
-          Ведём объект от замера до клининга. Наведите на услугу, чтобы увидеть, как это выглядит.
+        <SectionHead label="Что делаем" title={DOMA ? 'От проекта участка до готового дома' : 'Квартира целиком или одна комната'}>
+          {DOMA ? 'Строим дома из газобетона, кирпича и каркаса. Наведите на направление, чтобы посмотреть формат работ.' : 'Ведём объект от замера до клининга. Наведите на услугу, чтобы увидеть, как это выглядит.'}
         </SectionHead>
       </div>
       <div className="mt-14 h-[420px] md:h-[520px]">
         <FlowingMenu
-          items={[
+          items={DOMA ? [
+            { text: 'Дома из газобетона', image: MD('hero'), marquee: 'фундамент · стены · кровля', meta: 'от 48 000 ₽/м²' },
+            { text: 'Каркасные дома', image: MD('living'), marquee: 'быстрый монтаж · тёплый контур', meta: 'от 42 000 ₽/м²' },
+            { text: 'Проектирование', image: MD('raw'), marquee: 'архитектура · конструктив · смета', meta: 'от 1 200 ₽/м²' },
+            { text: 'Отделка и инженерия', image: MD('kitchen'), marquee: 'котельная · тёплый пол · фасад', meta: 'под ключ' },
+          ] : [
             { text: 'Ремонт под ключ', image: MD('hero'), marquee: 'от замера до клининга', meta: 'от 12 900 ₽/м²' },
             { text: 'Дизайн-проект', image: MD('living'), marquee: 'планировка · свет · мебель', meta: 'от 1 900 ₽/м²' },
             { text: 'Черновые работы', image: MD('raw'), marquee: 'электрика · стяжка · штукатурка', meta: 'от 6 400 ₽/м²' },
@@ -297,48 +319,62 @@ function Services() {
 }
 
 /* ───────────────────────── calculator ───────────────────────── */
-const PACKS = [
-  { id: 'cosm', name: 'Косметический', price: 6900, k: 0.45, note: 'обои или покраска, полы, двери' },
-  { id: 'cap', name: 'Капитальный', price: 12900, k: 1.15, note: 'с заменой электрики и сантехники' },
-  { id: 'des', name: 'Дизайнерский', price: 19900, k: 1.7, note: 'по дизайн-проекту, сложная отделка' },
-] as const;
-const OPTS = [
-  { id: 'floor', name: 'Тёплый пол', add: (a: number) => 35000 + a * 0 },
-  { id: 'noise', name: 'Шумоизоляция стен', add: (a: number) => a * 900 },
-  { id: 'ac', name: 'Кондиционирование', add: () => 48000 },
-  { id: 'smart', name: 'Умный дом', add: () => 65000 },
-];
+const PACKS = DOMA
+  ? [
+      { id: 'box', name: 'Тёплый контур', price: 45000, k: 0.9, note: 'фундамент, стены, кровля, окна' },
+      { id: 'pre', name: 'Предчистовая', price: 62000, k: 1.25, note: 'контур + инженерия и штукатурка' },
+      { id: 'key', name: 'Под ключ', price: 82000, k: 1.6, note: 'готовый дом с чистовой отделкой' },
+    ]
+  : [
+      { id: 'cosm', name: 'Косметический', price: 6900, k: 0.45, note: 'обои или покраска, полы, двери' },
+      { id: 'cap', name: 'Капитальный', price: 12900, k: 1.15, note: 'с заменой электрики и сантехники' },
+      { id: 'des', name: 'Дизайнерский', price: 19900, k: 1.7, note: 'по дизайн-проекту, сложная отделка' },
+    ];
+const OPTS = DOMA
+  ? [
+      { id: 'terrace', name: 'Крытая терраса', add: () => 280000 },
+      { id: 'heat', name: 'Котельная и тёплый пол', add: (a: number) => 180000 + a * 2400 },
+      { id: 'septic', name: 'Септик и скважина', add: () => 340000 },
+      { id: 'facade', name: 'Отделка фасада', add: (a: number) => a * 4200 },
+    ]
+  : [
+      { id: 'floor', name: 'Тёплый пол', add: (a: number) => 35000 + a * 0 },
+      { id: 'noise', name: 'Шумоизоляция стен', add: (a: number) => a * 900 },
+      { id: 'ac', name: 'Кондиционирование', add: () => 48000 },
+      { id: 'smart', name: 'Умный дом', add: () => 65000 },
+    ];
 
 function Calc() {
-  const [area, setArea] = useState(54);
-  const [pack, setPack] = useState<(typeof PACKS)[number]['id']>('cap');
+  const [area, setArea] = useState(DOMA ? 120 : 54);
+  const [pack, setPack] = useState<string>(DOMA ? 'pre' : 'cap');
   const [old, setOld] = useState(false);
-  const [opts, setOpts] = useState<string[]>(['floor']);
-  const p = PACKS.find((x) => x.id === pack)!;
+  const [opts, setOpts] = useState<string[]>(DOMA ? ['heat'] : ['floor']);
+  const p = PACKS.find((x) => x.id === pack) ?? PACKS[1];
   const total = useMemo(() => {
-    const base = area * p.price * (old ? 1.15 : 1);
+    const base = area * p.price * (old ? (DOMA ? 1.08 : 1.15) : 1);
     return base + OPTS.filter((o) => opts.includes(o.id)).reduce((s, o) => s + o.add(area), 0);
-  }, [area, pack, old, opts]);
+  }, [area, pack, old, opts, p]);
   const weeks = Math.max(3, Math.round((area * p.k + 10 + (old ? 8 : 0)) / 7));
+  const months = Math.max(3, Math.round(area * 0.028 * p.k + (old ? 1.5 : 0.8)));
 
   return (
     <section id="calc" className="relative border-y border-[var(--line)] bg-bg-2 py-24 md:py-32">
       <div className="wrap">
-        <SectionHead label="Калькулятор" title="Стоимость за минуту, точная — после замера">
-          Цена считается по площади и типу ремонта. Инженер приезжает бесплатно и фиксирует смету в договоре.
+        <SectionHead label="Калькулятор" title={DOMA ? 'Стоимость дома за минуту, точная — по проекту' : 'Стоимость за минуту, точная — после замера'}>
+          {DOMA ? 'Цена считается по площади и комплектации. Инженер выезжает на участок и фиксирует смету в договоре.' : 'Цена считается по площади и типу ремонта. Инженер приезжает бесплатно и фиксирует смету в договоре.'}
         </SectionHead>
         <div className="mt-14 grid gap-6 lg:grid-cols-12">
           <div className="chamfer-line lg:col-span-7">
             <div className="chamfer-in p-6 md:p-10">
               <div className="flex items-baseline justify-between">
-                <label htmlFor="area" className="lbl text-tx-2">Площадь квартиры</label>
+                <label htmlFor="area" className="lbl text-tx-2">{DOMA ? 'Площадь дома' : 'Площадь квартиры'}</label>
                 <span className="font-head text-[28px] font-bold tabular-nums">{area} м²</span>
               </div>
-              <input id="area" className="rng mt-4" type="range" min={20} max={200} step={1} value={area} onChange={(e) => setArea(+e.target.value)} style={{ ['--p' as string]: `${((area - 20) / 180) * 100}%` }} />
-              <div className="lbl mt-2 flex justify-between text-tx-3"><span>20</span><span>200 м²</span></div>
+              <input id="area" className="rng mt-4" type="range" min={DOMA ? 60 : 20} max={DOMA ? 300 : 200} step={DOMA ? 5 : 1} value={area} onChange={(e) => setArea(+e.target.value)} style={{ ['--p' as string]: `${((area - (DOMA ? 60 : 20)) / (DOMA ? 240 : 180)) * 100}%` }} />
+              <div className="lbl mt-2 flex justify-between text-tx-3"><span>{DOMA ? '60' : '20'}</span><span>{DOMA ? '300 м²' : '200 м²'}</span></div>
 
-              <div className="lbl mt-10 text-tx-2">Тип ремонта</div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Тип ремонта">
+              <div className="lbl mt-10 text-tx-2">{DOMA ? 'Комплектация' : 'Тип ремонта'}</div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={DOMA ? 'Комплектация' : 'Тип ремонта'}>
                 {PACKS.map((x) => (
                   <button
                     key={x.id}
@@ -356,12 +392,12 @@ function Calc() {
                 ))}
               </div>
 
-              <div className="lbl mt-10 text-tx-2">Дом</div>
-              <div className="mt-4 inline-flex p-1" style={{ boxShadow: 'inset 0 0 0 1px var(--line-2)' }} role="radiogroup" aria-label="Тип дома">
-                {[
-                  ['Новостройка', false],
-                  ['Вторичка', true],
-                ].map(([t, v]) => (
+              <div className="lbl mt-10 text-tx-2">{DOMA ? 'Этажность' : 'Дом'}</div>
+              <div className="mt-4 inline-flex p-1" style={{ boxShadow: 'inset 0 0 0 1px var(--line-2)' }} role="radiogroup" aria-label={DOMA ? 'Этажность' : 'Тип дома'}>
+                {(DOMA
+                  ? [['1 этаж', false], ['2 этажа', true]]
+                  : [['Новостройка', false], ['Вторичка', true]]
+                ).map(([t, v]) => (
                   <button key={String(t)} type="button" role="radio" aria-checked={old === v} onClick={() => setOld(v as boolean)} className="lbl ui-press ui-press--on-dark ui-focus px-5 py-3" style={{ background: old === v ? 'rgba(255,255,255,.12)' : 'transparent', color: old === v ? '#fff' : 'var(--text-2)' }}>
                     {t as string}
                   </button>
@@ -393,16 +429,19 @@ function Calc() {
               </div>
               <div className="mt-3 text-tx-2">≈ {new Intl.NumberFormat('ru-RU').format(Math.round(total / area))} ₽ за м² с материалами</div>
               <div className="mt-8 grid grid-cols-2 gap-px bg-[var(--line)]">
-                <div className="bg-bg-2 p-4"><div className="lbl text-tx-3">Срок</div><div className="mt-2 text-[20px] font-bold">{weeks} недель</div></div>
-                <div className="bg-bg-2 p-4"><div className="lbl text-tx-3">Оплата</div><div className="mt-2 text-[20px] font-bold">5 этапов</div></div>
+                <div className="bg-bg-2 p-4"><div className="lbl text-tx-3">Срок</div><div className="mt-2 text-[20px] font-bold">{DOMA ? `${months} мес.` : `${weeks} недель`}</div></div>
+                <div className="bg-bg-2 p-4"><div className="lbl text-tx-3">Оплата</div><div className="mt-2 text-[20px] font-bold">{DOMA ? 'По этапам / ипотека' : '5 этапов'}</div></div>
               </div>
               <ul className="mt-8 space-y-3 text-[15px] text-tx-2">
-                {['Черновые и чистовые материалы', 'Вывоз мусора и уборка', 'Технадзор и фотоотчёты', 'Гарантия 5 лет в договоре'].map((t) => (
+                {(DOMA
+                  ? ['Материалы и доставка на участок', 'Технадзор и фотоотчёт каждую неделю', 'Фиксированная смета в договоре', 'Гарантия 5 лет на конструктив']
+                  : ['Черновые и чистовые материалы', 'Вывоз мусора и уборка', 'Технадзор и фотоотчёты', 'Гарантия 5 лет в договоре']
+                ).map((t) => (
                   <li key={t} className="flex gap-3"><span aria-hidden="true" className="mt-[9px] h-[6px] w-[6px] shrink-0 bg-cream" />{t}</li>
                 ))}
               </ul>
               <a href="#lead" className="btn btn-cream ui-press ui-focus mt-auto w-full translate-y-0 pt-0" style={{ marginTop: 40 }}>
-                Зафиксировать смету
+                {DOMA ? 'Получить смету дома' : 'Зафиксировать смету'}
               </a>
             </div>
           </div>
@@ -413,28 +452,43 @@ function Calc() {
 }
 
 /* ───────────────────────── works ───────────────────────── */
-const WORKS = [
-  { img: 'hero', type: 'new', title: 'Двушка в Раменках', area: 64, pack: 'Капитальный', days: 78 },
-  { img: 'living', type: 'old', title: 'Сталинка на Соколе', area: 92, pack: 'Дизайнерский', days: 124 },
-  { img: 'bedroom2', type: 'studio', title: 'Студия в Хорошёво', area: 32, pack: 'Дизайнерский', days: 61 },
-  { img: 'kitchen', type: 'new', title: 'Кухня-гостиная в Химках', area: 71, pack: 'Капитальный', days: 84 },
-  { img: 'dining', type: 'old', title: 'Трёшка на Профсоюзной', area: 87, pack: 'Капитальный', days: 96 },
-  { img: 'bedroom', type: 'new', title: 'Спальня с гардеробной', area: 58, pack: 'Дизайнерский', days: 90 },
-];
-const FILTERS = [
-  ['all', 'Все'],
-  ['new', 'Новостройки'],
-  ['old', 'Вторичка'],
-  ['studio', 'Студии'],
-] as const;
+const WORKS = DOMA
+  ? [
+      { img: 'hero', type: 'gas', title: 'Дом из газобетона с террасой', area: 145, pack: 'Под ключ', days: '6 мес.' },
+      { img: 'living', type: 'gas', title: 'Двухэтажный коттедж', area: 190, pack: 'Предчистовая', days: '7 мес.' },
+      { img: 'bedroom2', type: 'frame', title: 'Одноэтажный каркасный дом', area: 96, pack: 'Под ключ', days: '4 мес.' },
+      { img: 'kitchen', type: 'gas', title: 'Дом с панорамной гостиной', area: 162, pack: 'Под ключ', days: '6 мес.' },
+      { img: 'dining', type: 'frame', title: 'Загородный дом с баней', area: 118, pack: 'Тёплый контур', days: '3 мес.' },
+      { img: 'bedroom', type: 'gas', title: 'Коттедж с мансардой', area: 134, pack: 'Предчистовая', days: '5 мес.' },
+    ]
+  : [
+      { img: 'hero', type: 'new', title: 'Двушка в Раменках', area: 64, pack: 'Капитальный', days: '78 дней' },
+      { img: 'living', type: 'old', title: 'Сталинка на Соколе', area: 92, pack: 'Дизайнерский', days: '124 дня' },
+      { img: 'bedroom2', type: 'studio', title: 'Студия в Хорошёво', area: 32, pack: 'Дизайнерский', days: '61 день' },
+      { img: 'kitchen', type: 'new', title: 'Кухня-гостиная в Химках', area: 71, pack: 'Капитальный', days: '84 дня' },
+      { img: 'dining', type: 'old', title: 'Трёшка на Профсоюзной', area: 87, pack: 'Капитальный', days: '96 дней' },
+      { img: 'bedroom', type: 'new', title: 'Спальня с гардеробной', area: 58, pack: 'Дизайнерский', days: '90 дней' },
+    ];
+const FILTERS = DOMA
+  ? [
+      ['all', 'Все'],
+      ['gas', 'Газобетон'],
+      ['frame', 'Каркас'],
+    ]
+  : [
+      ['all', 'Все'],
+      ['new', 'Новостройки'],
+      ['old', 'Вторичка'],
+      ['studio', 'Студии'],
+    ];
 
 function Works() {
-  const [f, setF] = useState<(typeof FILTERS)[number][0]>('all');
+  const [f, setF] = useState<string>('all');
   const list = WORKS.filter((w) => f === 'all' || w.type === f);
   return (
     <section id="works" className="py-24 md:py-32">
       <div className="wrap">
-        <SectionHead label="Объекты" title="Квартиры, которые мы уже отдали ключами" />
+        <SectionHead label="Объекты" title={DOMA ? 'Дома, которые мы уже построили' : 'Квартиры, которые мы уже отдали ключами'} />
         <div className="mt-10 flex flex-wrap gap-2" role="tablist" aria-label="Фильтр объектов">
           {FILTERS.map(([id, t]) => (
             <button key={id} type="button" role="tab" aria-selected={f === id} onClick={() => setF(id)} className="lbl ui-press ui-press--on-dark ui-focus px-5 py-3" style={{ background: f === id ? 'var(--cream)' : 'transparent', color: f === id ? 'var(--ink)' : 'var(--text-2)', boxShadow: f === id ? 'none' : 'inset 0 0 0 1px var(--line-2)' }}>
@@ -452,8 +506,8 @@ function Works() {
                   <span className="lbl shrink-0 text-cream">{w.area} м²</span>
                 </div>
                 <dl className="mt-5 grid grid-cols-3 gap-3 text-[14px]">
-                  <div><dt className="lbl text-tx-3">Ремонт</dt><dd className="mt-1.5">{w.pack}</dd></div>
-                  <div><dt className="lbl text-tx-3">Срок</dt><dd className="mt-1.5">{w.days} дней</dd></div>
+                  <div><dt className="lbl text-tx-3">{DOMA ? 'Формат' : 'Ремонт'}</dt><dd className="mt-1.5">{w.pack}</dd></div>
+                  <div><dt className="lbl text-tx-3">Срок</dt><dd className="mt-1.5">{w.days}</dd></div>
                   <div><dt className="lbl text-tx-3">Гарантия</dt><dd className="mt-1.5">5 лет</dd></div>
                 </dl>
               </div>
@@ -466,13 +520,21 @@ function Works() {
 }
 
 /* ───────────────────────── steps (scroll-linked timeline) ───────────────────────── */
-const STEPS = [
-  ['Замер и смета', 'Инженер приезжает в удобное время, делает обмеры и в тот же день присылает подробную смету.', '1 день'],
-  ['Договор', 'Фиксируем цену, сроки и штрафы за просрочку. Оплата по этапам, никаких 100% предоплаты.', '1 день'],
-  ['Черновые работы', 'Демонтаж, перегородки, электрика, сантехника, стяжка и штукатурка. Скрытые работы — по актам.', '3–6 недель'],
-  ['Чистовая отделка', 'Плитка, покраска, полы, двери, свет. Технадзор проверяет каждый этап по чек-листу.', '3–5 недель'],
-  ['Сдача и гарантия', 'Клининг, приёмка по 120 пунктам и гарантийный талон на 5 лет.', '2 дня'],
-];
+const STEPS = DOMA
+  ? [
+      ['Выезд на участок и проект', 'Оцениваем рельеф и подъезд, обсуждаем планировку и готовим подробную смету.', '3–5 дней'],
+      ['Договор и смета', 'Фиксируем цену, этапы оплаты и сроки. Работаем с наличным, безналичным расчётом и ипотекой.', '1 день'],
+      ['Фундамент и коробка', 'Заливаем фундамент, возводим стены из газобетона или каркаса, монтируем кровлю и окна.', '2–3 мес.'],
+      ['Инженерия и фасад', 'Делаем котельную, тёплый пол, электрику, водоснабжение, септик и утепление фасада.', '1–2 мес.'],
+      ['Сдача и гарантия', 'Передаём ключи, исполнительные схемы и гарантию 5 лет на конструктив.', '2 дня'],
+    ]
+  : [
+      ['Замер и смета', 'Инженер приезжает в удобное время, делает обмеры и в тот же день присылает подробную смету.', '1 день'],
+      ['Договор', 'Фиксируем цену, сроки и штрафы за просрочку. Оплата по этапам, никаких 100% предоплаты.', '1 день'],
+      ['Черновые работы', 'Демонтаж, перегородки, электрика, сантехника, стяжка и штукатурка. Скрытые работы — по актам.', '3–6 недель'],
+      ['Чистовая отделка', 'Плитка, покраска, полы, двери, свет. Технадзор проверяет каждый этап по чек-листу.', '3–5 недель'],
+      ['Сдача и гарантия', 'Клининг, приёмка по 120 пунктам и гарантийный талон на 5 лет.', '2 дня'],
+    ];
 
 function Steps() {
   const box = useRef<HTMLOListElement>(null);
@@ -523,11 +585,17 @@ function Steps() {
 }
 
 /* ───────────────────────── reviews ───────────────────────── */
-const REVIEWS = [
-  ['Анна и Дмитрий', 'Двушка в Раменках', 'Жили в другом городе и приехали только на приёмку. Фото каждую пятницу, смета не выросла ни на рубль.'],
-  ['Ольга', 'Сталинка на Соколе', 'Старый дом, кривые стены и проводка из пятидесятых. Сделали всё, что обещали, и уложились в срок.'],
-  ['Игорь', 'Кухня-гостиная в Химках', 'Понравилось, что материалы закупали сами и показывали чеки. Через год вызвал по гарантии — приехали на следующий день.'],
-];
+const REVIEWS = DOMA
+  ? [
+      ['Анна и Дмитрий', 'Дом 145 м², газобетон', 'Строили дом для постоянного проживания. Фотоотчёт каждую неделю, смета не выросла, сдали ровно в срок.'],
+      ['Олег', 'Коттедж 190 м²', 'Участок был с перепадом высот. Грамотно рассчитали фундамент и дренаж, все скрытые этапы принимал по актам.'],
+      ['Игорь', 'Одноэтажный дом 96 м²', 'Сразу сделали проект, коробку и котельную. Зимой в доме тепло, расходы на отопление ниже, чем ожидали.'],
+    ]
+  : [
+      ['Анна и Дмитрий', 'Двушка в Раменках', 'Жили в другом городе и приехали только на приёмку. Фото каждую пятницу, смета не выросла ни на рубль.'],
+      ['Ольга', 'Сталинка на Соколе', 'Старый дом, кривые стены и проводка из пятидесятых. Сделали всё, что обещали, и уложились в срок.'],
+      ['Игорь', 'Кухня-гостиная в Химках', 'Понравилось, что материалы закупали сами и показывали чеки. Через год вызвал по гарантии — приехали на следующий день.'],
+    ];
 function Reviews() {
   return (
     <section id="reviews" className="py-24 md:py-32">
@@ -553,13 +621,21 @@ function Reviews() {
 }
 
 /* ───────────────────────── faq + lead ───────────────────────── */
-const FAQ = [
-  ['Может ли смета вырасти во время ремонта?', 'Нет. Цена работ фиксируется в договоре. Меняется только если вы сами решите добавить работы — тогда подписываем допсоглашение.'],
-  ['Нужно ли мне приезжать на объект?', 'Нет. Ключи у прораба, отчёты с фото и видео приходят в чат каждую неделю. Вы приезжаете на приёмку этапов, если хотите.'],
-  ['Кто закупает материалы?', 'Мы, по оптовым ценам партнёров, с чеками. Можно купить что-то самостоятельно — учтём это в смете.'],
-  ['Работаете со вторичкой и старым фондом?', 'Да. В старых домах закладываем больше времени на демонтаж и выравнивание, это видно в калькуляторе.'],
-  ['Как устроена гарантия?', '5 лет на все работы. Если что-то случилось, мастер приезжает в течение 48 часов и устраняет за наш счёт.'],
-];
+const FAQ = DOMA
+  ? [
+      ['Может ли смета вырасти во время стройки?', 'Нет. Цена работ и основных материалов фиксируется в договоре до начала строительства.'],
+      ['Работаете по готовому проекту или делаете свой?', 'Оба варианта. Можем построить по вашему проекту или разработать индивидуальный под участок и бюджет.'],
+      ['Как контролировать стройку, если нет времени ездить?', 'Каждую неделю прораб присылает фото и видеоотчёт в мессенджер, а ключевые этапы сдаём по актам.'],
+      ['Можно ли строиться поэтапно?', 'Да. Можно начать с фундамента и тёплого контура, а инженерию и отделку выполнить следующим этапом.'],
+      ['Какая гарантия на дом?', '5 лет на фундамент, стены и кровлю — прописано в договоре.'],
+    ]
+  : [
+      ['Может ли смета вырасти во время ремонта?', 'Нет. Цена работ фиксируется в договоре. Меняется только если вы сами решите добавить работы — тогда подписываем допсоглашение.'],
+      ['Нужно ли мне приезжать на объект?', 'Нет. Ключи у прораба, отчёты с фото и видео приходят в чат каждую неделю. Вы приезжаете на приёмку этапов, если хотите.'],
+      ['Кто закупает материалы?', 'Мы, по оптовым ценам партнёров, с чеками. Можно купить что-то самостоятельно — учтём это в смете.'],
+      ['Работаете со вторичкой и старым фондом?', 'Да. В старых домах закладываем больше времени на демонтаж и выравнивание, это видно в калькуляторе.'],
+      ['Как устроена гарантия?', '5 лет на все работы. Если что-то случилось, мастер приезжает в течение 48 часов и устраняет за наш счёт.'],
+    ];
 
 function Lead() {
   const [st, setSt] = useState<LeadState>('idle');
@@ -598,9 +674,9 @@ function Lead() {
         <div className="lg:col-span-6 lg:pl-10">
           <div className="chamfer-line">
             <div className="chamfer-in p-7 md:p-10">
-              <div className="lbl text-cream">Бесплатный замер</div>
-              <h2 className="h-lg mt-5">Инженер приедет завтра</h2>
-              <p className="mt-4 text-tx-2">Оставьте телефон — перезвоним в течение 15 минут и согласуем время замера.</p>
+              <div className="lbl text-cream">{DOMA ? 'Выезд на участок' : 'Бесплатный замер'}</div>
+              <h2 className="h-lg mt-5">{DOMA ? 'Рассчитаем смету под ваш участок' : 'Инженер приедет завтра'}</h2>
+              <p className="mt-4 text-tx-2">{DOMA ? 'Оставьте телефон — перезвоним в течение 15 минут, обсудим проект и сориентируем по стоимости.' : 'Оставьте телефон — перезвоним в течение 15 минут и согласуем время замера.'}</p>
               {st === 'done' ? (
                 <div className="mt-8 p-6" style={{ boxShadow: 'inset 0 0 0 1px var(--cream)' }} role="status">
                   <div className="text-[20px] font-bold">Заявка принята</div>
@@ -633,7 +709,7 @@ function Footer() {
       <div className="wrap flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <span className="font-head text-[17px] font-bold uppercase tracking-[0.22em]">{BRAND}</span>
-          <span className="lbl text-tx-3">Ремонт квартир · {CITY}</span>
+          <span className="lbl text-tx-3">{DOMA ? 'Строительство домов' : 'Ремонт квартир'} · {CITY}</span>
         </div>
         <div className="lbl flex flex-wrap gap-6 text-tx-2">
           <a className="ui-dim ui-focus text-inherit no-underline" href={TEL}>{PHONE}</a>
@@ -645,6 +721,9 @@ function Footer() {
 }
 
 export default function App() {
+  useEffect(() => {
+    document.title = DOMA ? `${BRAND} — строительство домов под ключ` : `${BRAND} — ремонт квартир под ключ`;
+  }, []);
   return (
     <>
       <Hero />

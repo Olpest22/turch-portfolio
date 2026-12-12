@@ -33,7 +33,17 @@ const ORDER: Record<Group, string> = {
 
 export type LeadLike = { niche: string; name: string; city: string; source: Source };
 
-/** `ch` = the messenger the link is sent in: the lead's page then offers to answer in that same messenger. */
+/** Direct link straight to the personalised demo site (with brand, city and niche variant), used after the lead replies «Да». */
+export const demoLink = (l: Pick<LeadLike, 'niche' | 'name' | 'city'>) => {
+  const n = NICHES[l.niche];
+  const demo = n?.demo ?? 'remont';
+  const p = new URLSearchParams();
+  if (l.name.trim()) p.set('brand', l.name.trim().slice(0, 42));
+  if (l.city.trim()) p.set('city', l.city.trim().slice(0, 42));
+  if (n?.variant) p.set('v', n.variant);
+  const qs = p.toString().replace(/(?:%D0%[89AB][0-9A-F]|%D1%[89][0-9A-F]|%D0%81|%D1%91)+/gi, (m) => decodeURIComponent(m));
+  return `${window.location.origin}${BASE}${demo}/${qs ? `?${qs}` : ''}`;
+};
 export const leadLink = (l: Pick<LeadLike, 'niche' | 'name' | 'city'>, ch?: Channel) => {
   const p = new URLSearchParams({ n: l.niche });
   if (ch) p.set('c', ch);
@@ -75,12 +85,13 @@ export const STEP_LABEL = ['Первое сообщение', 'Напомина�
 
 export function objections(l: LeadLike, ch?: Channel): [string, string][] {
   const link = leadLink(l, ch);
+  const direct = demoLink(l);
   const other = contactLine(ch);
   const g = groupOf(l.niche);
   return [
     [
       'Ответил «Да / Пришлите» (отправить ссылку)',
-      `Вот ссылка, лучше смотреть с телефона: ${link}\n\n${(NICHES[l.niche]?.hook ?? '').trim()}\n\nЕсли формат подойдёт, за 24 часа бесплатно соберу первый экран уже с вашими фото и ценами. Если не актуально, просто напишите, больше не побеспокою.`,
+      `Вот ссылка: ${direct}\n\n${(NICHES[l.niche]?.hook ?? '').trim()} Посмотрите, интересно будет, если я за сутки бесплатно соберу первый экран уже с вашими работами?`,
     ],
     [
       'Сколько стоит? Что входит?',
