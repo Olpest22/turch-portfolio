@@ -56,26 +56,31 @@ export const leadLink = (l: Pick<LeadLike, 'niche' | 'name' | 'city'>, ch?: Chan
 
 const nm = (l: LeadLike) => (l.name.trim() ? `«${l.name.trim()}»` : 'вашу компанию');
 const nm2 = (l: LeadLike) => (l.name.trim() ? `для «${l.name.trim()}»` : 'для вас');
+const about = (l: LeadLike) => (l.name.trim() ? `о «${l.name.trim()}»` : 'о вас');
 
-/** Short phrase describing the example's key feature for the first linkless message. */
-const FEATURE: Record<Group, string> = {
-  remont: 'с расчётом цены',
-  mebel: 'с расчётом цены',
-  vyveski: 'с конструктором вывески и расчётом цены',
-  tipografiya: 'с калькулятором тиража и цены',
-  foto: 'с выбором зала и онлайн-бронированием',
-  detailing: 'с расчётом цены по деталям',
-  kuzov: 'с расчётом цены по повреждениям',
+/** Niche-tailored description of the working demo for the first linkless message. */
+const DEMO_FOR: Record<string, string> = {
+  remont: 'для ремонта квартир с работами и примерным расчётом цены',
+  doma: 'для строительства домов с проектами и примерным расчётом цены',
+  potolki: 'для натяжных потолков с 3D-примеркой и примерным расчётом цены',
+  kuhni: 'для кухонь на заказ с работами и примерным расчётом цены',
+  mebel: 'для мебельной мастерской с работами и примерным расчётом цены',
+  vyveski: 'для мастерской вывесок с конструктором и примерным расчётом цены',
+  reklama: 'для рекламного производства с конструктором и примерным расчётом цены',
+  tipografiya: 'для типографии с калькулятором тиража и цены',
+  foto: 'для фотостудии с выбором зала и онлайн-бронированием',
+  detailing: 'для детейлинг-студии с работами и примерным расчётом цены',
+  kuzov: 'для кузовного сервиса с работами и примерным расчётом ремонта',
 };
 
-/** Step 0 = first message (offers free personalised first screen directly, no link), 1 and 2 = follow-ups. */
+/** Step 0 = first message (linkless warm opener), 1 and 2 = follow-ups. */
 export function message(l: LeadLike, step: number, _ch?: Channel): string {
   const direct = demoLink(l);
-  const feat = FEATURE[groupOf(l.niche)];
+  const demoFor = DEMO_FOR[l.niche] ?? 'под вашу нишу с работами и примерным расчётом цены';
   if (step <= 0)
-    return `Здравствуйте! Смотрел ${nm(l)} ${SOURCES[l.source]}, видел ваши работы и отзывы, а сайта в карточке нет. Я уже собрал пример сайта под вас ${feat}. Показать?`;
+    return `Здравствуйте! Видел отзывы ${about(l)}, но сайта ${SOURCES[l.source]} не нашёл. Сделал рабочий пример сайта ${demoFor}. Показать?`;
   if (step === 1)
-    return `Добрый день! Писал пару дней назад — я уже собрал пример сайта ${nm2(l)} с вашим логотипом и фото работ. Показать? Если сейчас не актуально, просто напишите, больше не побеспокою.`;
+    return `Добрый день! Писал пару дней назад про рабочий пример сайта ${nm2(l)}. Показать? Если сейчас не актуально, просто напишите, больше не побеспокою.`;
   return `Последнее сообщение, чтобы не надоедать. Если сайт пока не нужен, понимаю. На всякий случай оставлю пример, как он мог бы выглядеть: ${direct}\n\nЕсли позже решите делать сайт, пишите сюда. От 15 000 ₽, срок 5–7 дней.`;
 }
 
