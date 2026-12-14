@@ -79,17 +79,28 @@ details.faq::details-content { block-size: 0; overflow: hidden; transition: bloc
 details.faq[open]::details-content { block-size: auto; }
 /* B2B outdoor advertising variant (?v=reklama): strict graphite + industrial amber, no bar-neon pink */
 :root[data-variant='reklama'] {
-  --bg: #0c0d11;
-  --bg-2: #14161c;
-  --bg-3: #1c1f27;
+  --bg: #0b0d12;
+  --bg-2: #13161f;
+  --bg-3: #1a1e2a;
+  --line: rgb(255 255 255 / 0.1);
+  --tx: #f3f5f8;
+  --tx-2: rgb(243 245 248 / 0.72);
+  --tx-3: rgb(243 245 248 / 0.48);
   --pink: #ff7a1a;
   --color-pink: #ff7a1a;
   --ui-focus-ring: var(--pink);
   accent-color: var(--pink);
 }
-:root[data-variant='reklama'] .btn-a { background: var(--pink); color: #0b0e14; }
-:root[data-variant='reklama'] .btn-a:hover { background: color-mix(in srgb, var(--pink) 82%, #fff); box-shadow: 0 0 28px -4px color-mix(in srgb, var(--pink) 55%, transparent); }
+:root[data-variant='reklama'] .btn-a { background: var(--pink); color: #071120; }
+:root[data-variant='reklama'] .btn-a:hover { background: color-mix(in srgb, var(--pink) 82%, #fff); box-shadow: none; }
 :root[data-variant='reklama'] input[type='range'].rng::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pink) 32%, transparent), 0 0 14px color-mix(in srgb, var(--pink) 65%, transparent); }
+
+/* Funnel / bespoke pitch mode: strict 8px controls & 16px frames, no pill-AI bloat, subtle architectural grain */
+:root[data-mode='funnel'] .btn { border-radius: 8px; height: 48px; padding: 0 24px; font-size: 15px; }
+:root[data-mode='funnel'] .field { border-radius: 8px; height: 48px; font-size: 16px; }
+:root[data-mode='funnel'] .grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
 
 .banner-sign { background: linear-gradient(135deg, #1b1f29, #10131a); color: #f6f3fb; border: 2px solid color-mix(in srgb, var(--c) 75%, #fff); box-shadow: 0 24px 50px -12px rgb(0 0 0 / .75); border-radius: 6px; position: relative; }
 .banner-sign::before, .banner-sign::after { content: ''; position: absolute; left: 10px; right: 10px; height: 6px; background: radial-gradient(circle, rgb(255 255 255 / .45) 2px, transparent 2.5px) left center / 28px 6px repeat-x; }
