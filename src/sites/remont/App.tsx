@@ -44,7 +44,7 @@ function Decode({ text, className, trigger = 0 }: { text: string; className?: st
 /* ───────────────────────── hero chapters ───────────────────────── */
 const CHAPTERS = DOMA
   ? [
-      { key: 'ПРОЕКТ', img: 'hero', h: ['Строим дома под ключ', 'с фиксированной сметой'], p: 'Индивидуальный проект, смета до старта стройки и фотоотчёт каждую неделю. Строим из газобетона, кирпича и каркаса с гарантией по договору.' },
+      { key: 'ПРОЕКТ', img: 'hero', h: ['Строим дома под\u00A0ключ', 'с\u00A0фиксированной сметой'], p: 'Индивидуальный проект, смета до старта стройки и фотоотчёт каждую неделю. Строим из газобетона, кирпича и каркаса с гарантией по договору.' },
       { key: 'ФУНДАМЕНТ', img: 'raw', h: ['Надёжная основа', 'под ваш участок'], p: 'Геология, дренаж и расчёт нагрузок до заливки. Монолитная плита, лента или сваи — подбираем конструктив под грунт.' },
       { key: 'КОРОБКА', img: 'living', h: ['Тёплые стены', 'и ровная геометрия'], p: 'Кладка газобетона или сборка каркаса, армопояс, перекрытия и кровля. Каждый скрытый этап сдаём по фото и актам.' },
       { key: 'ИНЖЕНЕРИЯ', img: 'kitchen', h: ['Отопление, вода', 'и электрика под ключ'], p: 'Котельная, тёплый пол, разводка воды, канализации и электрики. Дом готов к чистовой отделке без переделок.' },
@@ -190,7 +190,7 @@ function Hero() {
 
       {/* hero copy */}
       <div className={`absolute inset-x-0 bottom-[118px] z-10 px-6 md:bottom-[150px] ${swap ? 'swap-out' : ''}`}>
-        <div className="mx-auto max-w-[760px] text-center">
+        <div className={DOMA ? 'mx-auto max-w-[960px] text-center' : 'mx-auto max-w-[760px] text-center'}>
           <h1 className="h-xl text-white">
             <span className="anim-mask"><span style={{ animationDelay: '420ms' }}>{c.h[0]}</span></span>
             <span className="anim-mask"><span style={{ animationDelay: '520ms' }}>{c.h[1]}</span></span>
@@ -709,7 +709,7 @@ function Footer() {
       <div className="wrap flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <span className="font-head text-[17px] font-bold uppercase tracking-[0.22em]">{BRAND}</span>
-          <span className="lbl text-tx-3">{DOMA ? 'Строительство домов' : 'Ремонт квартир'} · {CITY}</span>
+          <span className="lbl text-tx-3">{DOMA ? 'Строительство домов' : 'Ремонт квартир'}, {CITY}</span>
         </div>
         <div className="lbl flex flex-wrap gap-6 text-tx-2">
           <a className="ui-dim ui-focus text-inherit no-underline" href={TEL}>{PHONE}</a>

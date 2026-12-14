@@ -286,7 +286,7 @@ function Hero() {
         </div>
       </header>
       <div className="wrap relative z-10 mt-auto pb-12 pt-24">
-        <div className="lbl text-y">{DET ? 'Детейлинг' : 'Кузовной ремонт'} · {CITY}</div>
+        <div className="lbl text-y">{DET ? 'Детейлинг' : 'Кузовной ремонт'}, {CITY}</div>
         <h1 className="h1 m-0 mt-4 max-w-[12ch]">{DET ? 'Защитим лак и вернём блеск' : 'Вернём машине заводской вид'}</h1>
         <p className="lead mb-0 mt-5 max-w-[34rem]">{DET ? 'Антигравийная плёнка, керамика, полировка и оклейка в цвет. Клеим в закрытом боксе, без пыли.' : 'Кузовной ремонт, покраска в камере и удаление вмятин без покраски. Работаем со страховыми по ОСАГО и КАСКО.'}</p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -426,7 +426,7 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-tx-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="disp text-tx">{BRAND}</span> · {DET ? 'детейлинг' : 'кузовной ремонт'} · {CITY} · ежедневно 9:00–21:00</span>
+        <span><span className="disp text-tx">{BRAND}</span> — {DET ? 'детейлинг' : 'кузовной ремонт'}, {CITY}, ежедневно 9:00–21:00</span>
         <a href={TEL} className="ui-dim ui-focus text-tx no-underline">{PHONE}</a>
       </div>
     </footer>

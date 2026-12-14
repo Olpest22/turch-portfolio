@@ -176,7 +176,7 @@ function Builder() {
             <Elevation len={len} layout={layout} facade={facade} top={top} led={led} tall={tall} />
             <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-1 pt-4 text-[14px] text-ink-2">
               <span>Погонных метров: {run.toFixed(1).replace('.', ',')}</span>
-              <span>{facade.name} · {top.name.toLowerCase()}</span>
+              <span>{facade.name}, {top.name.toLowerCase()}</span>
             </div>
           </div>
           <div className="rounded-[22px] bg-card p-6 md:p-8 lg:col-span-5" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
@@ -194,7 +194,7 @@ function Builder() {
               <span className="font-semibold tabular-nums">{len.toFixed(1).replace('.', ',')} м</span>
             </div>
             <input id="len" className="rng" type="range" min={1.8} max={5} step={0.1} value={len} onChange={(e) => setLen(+e.target.value)} style={{ ['--p' as string]: `${((len - 1.8) / 3.2) * 100}%` }} />
-            <div className="cap mt-5">Фасады · {facade.name.toLowerCase()}</div>
+            <div className="cap mt-5">Фасады — {facade.name.toLowerCase()}</div>
             <div className="mt-2 flex flex-wrap gap-3" role="radiogroup" aria-label="Фасады">
               {FACADES.map((f) => (
                 <button key={f.id} type="button" role="radio" aria-checked={facade.id === f.id} aria-label={f.name} title={f.name} onClick={() => setFacade(f)} className="sw ui-press ui-focus" style={{ background: f.sw || f.fill }} />
@@ -256,7 +256,7 @@ function Hero() {
       </header>
       <div className="wrap grid items-center gap-10 pb-14 pt-6 lg:grid-cols-12 lg:pb-20">
         <div className="lg:col-span-5">
-          <h1 className="h1 m-0">Кухня, которую не захочется менять</h1>
+          <h1 className="h1 m-0">Кухня, которую не&nbsp;захочется менять</h1>
           <p className="lead mb-0 mt-6 max-w-[30rem]">Проектируем под размеры комнаты и ваши привычки, делаем в своём цехе и собираем за один день.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#build" className="btn btn-a ui-press ui-press--on-dark ui-focus">Собрать кухню</a>
@@ -316,9 +316,9 @@ function Styles() {
 
 function Works() {
   const items: [string, string, string][] = [
-    ['walnut', 'Кухня-гостиная из ореха', '4,2 м · остров'],
-    ['marble', 'Светлая кухня с островом', '5,1 м · кварц'],
-    ['blue', 'Кухня с открытыми полками', '3,4 м · угловая'],
+    ['walnut', 'Кухня-гостиная из ореха', '4,2 м, остров'],
+    ['marble', 'Светлая кухня с островом', '5,1 м, кварц'],
+    ['blue', 'Кухня с открытыми полками', '3,4 м, угловая'],
   ];
   return (
     <section id="works" className="py-20 md:py-28" aria-labelledby="w-title">
@@ -432,7 +432,7 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-ink-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="font-serif font-semibold text-ink">{BRAND}</span> · кухни на заказ · {CITY}</span>
+        <span><span className="font-serif font-semibold text-ink">{BRAND}</span> — кухни на&nbsp;заказ, {CITY}</span>
         <a href={TEL} className="ui-dim ui-focus text-ink no-underline">{PHONE}</a>
       </div>
     </footer>

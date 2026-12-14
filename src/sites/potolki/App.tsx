@@ -28,7 +28,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 const ramp = (p: number, a: number, b: number) => (b <= a ? (p >= b ? 1 : 0) : smooth(clamp((p - a) / (b - a), 0, 1)));
 
 const PANELS = [
-  { eyebrow: `Натяжные потолки · ${CITY}`, h: ['Ровный потолок', 'за один день.'], sub: 'Матовые, сатиновые и глянцевые полотна. Монтаж без пыли и без выноса мебели.', cta: ['Примерить потолок', '#config'] },
+  { eyebrow: `Натяжные потолки, ${CITY}`, h: ['Ровный потолок', 'за\u00A0один день.'], sub: 'Матовые, сатиновые и глянцевые полотна. Монтаж без пыли и без выноса мебели.', cta: ['Примерить потолок', '#config'] },
   { eyebrow: 'Полотно', h: ['Гладко.', 'Без единого шва.'], sub: 'Бесшовные полотна шириной до 5 метров. Немецкие и французские плёнки с сертификатами.', cta: ['Посмотреть цены', '#prices'] },
   { eyebrow: 'Свет', h: ['Свет, встроенный', 'в потолок.'], sub: 'Световые линии, парящие контуры и треки. Закладные и проводку делаем в тот же день.', cta: ['Вызвать замерщика', '#lead'] },
 ];
@@ -328,7 +328,7 @@ function Configurator() {
               <div className="absolute inset-0 bg-paper-2" />
             )}
             <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/85 px-3.5 py-1.5 text-[13px] text-fg-soft backdrop-blur">
-              {TEXTURES.find((t) => t[0] === texture)![1]} · {COLORS.find((c) => c[0] === color)![1].toLowerCase()} · {LIGHTS.find((l) => l[0] === light)![1].toLowerCase()}
+              {TEXTURES.find((t) => t[0] === texture)![1]}, {COLORS.find((c) => c[0] === color)![1].toLowerCase()}, {LIGHTS.find((l) => l[0] === light)![1].toLowerCase()}
             </div>
           </div>
 
@@ -436,10 +436,10 @@ function Prices() {
 
 /* ───────────── works ───────────── */
 const WORKS = [
-  ['lines', 'Световые линии в гостиной', 'Матовый · 34 м² · 1 день'],
-  ['living', 'Кухня-гостиная с парящим контуром', 'Сатин · 42 м² · 1 день'],
-  ['hall', 'Гостиная со споты и нишей', 'Матовый · 26 м² · 1 день'],
-  ['bedroom', 'Спальня без единого шва', 'Матовый · 16 м² · 5 часов'],
+  ['lines', 'Световые линии в гостиной', 'Матовый, 34 м², 1 день'],
+  ['living', 'Кухня-гостиная с парящим контуром', 'Сатин, 42 м², 1 день'],
+  ['hall', 'Гостиная со спотами и нишей', 'Матовый, 26 м², 1 день'],
+  ['bedroom', 'Спальня без единого шва', 'Матовый, 16 м², 5 часов'],
 ];
 function Works() {
   return (
@@ -539,8 +539,8 @@ function Footer() {
   return (
     <footer className="py-10 pb-24 text-[13px] text-fg-faint">
       <div className="wrap flex flex-col gap-3 md:flex-row md:justify-between">
-        <span><span className="text-fg">✵ {BRAND}</span> · натяжные потолки · {CITY}</span>
-        <span><a className="ui-dim ui-focus text-fg no-underline" href={TEL}>{PHONE}</a> · ежедневно 9:00–21:00</span>
+        <span><span className="text-fg">✵ {BRAND}</span> — натяжные потолки, {CITY}</span>
+        <span><a className="ui-dim ui-focus text-fg no-underline" href={TEL}>{PHONE}</a>, ежедневно 9:00–21:00</span>
       </div>
     </footer>
   );

@@ -210,7 +210,10 @@ function Rooms() {
               <li key={t} className="border-b border-[var(--line)]">
                 <button type="button" onMouseEnter={() => setA(i)} onFocus={() => setA(i)} onClick={() => setA(i)} aria-pressed={a === i} className="ui-press ui-press--surface ui-focus group flex w-full items-baseline justify-between gap-4 rounded-lg px-1 py-5 text-left">
                   <span className="text-[28px] font-medium tracking-[-0.03em] md:text-[34px]" style={{ color: a === i ? '#1a1a1a' : '#a3a3a3', transition: 'color .35s' }}>{t}</span>
-                  <span className="hidden text-[15px] text-ink-2 sm:block" style={{ opacity: a === i ? 1 : 0, transform: a === i ? 'none' : 'translateX(-8px)', transition: 'opacity .35s, transform .35s' }}>{d} →</span>
+                  <span className="hidden items-center gap-1.5 text-[15px] text-ink-2 sm:inline-flex" style={{ opacity: a === i ? 1 : 0, transform: a === i ? 'none' : 'translateX(-8px)', transition: 'opacity .35s, transform .35s' }}>
+                    {d}
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4 shrink-0"><path d="M3.5 8h9M8.5 3.5 13 8l-4.5 4.5" /></svg>
+                  </span>
                 </button>
               </li>
             ))}
@@ -220,7 +223,7 @@ function Rooms() {
           {ROOMS.map(([t, img], i) => (
             <img key={t} src={MD(img)} alt={t} loading="lazy" className={`room-img h-full w-full object-cover ${a === i ? 'on' : ''}`} />
           ))}
-          <div className="absolute bottom-4 left-4 rounded-full bg-white/90 px-4 py-2 text-[14px] font-medium backdrop-blur">{ROOMS[a][0]} · по вашим размерам</div>
+          <div className="absolute bottom-4 left-4 rounded-full bg-white/90 px-4 py-2 text-[14px] font-medium backdrop-blur">{ROOMS[a][0]} — по&nbsp;вашим размерам</div>
         </div>
       </div>
     </section>
@@ -312,7 +315,7 @@ function Configurator() {
         <div className="mt-12 grid gap-5 lg:grid-cols-12">
           <div className="relative flex flex-col rounded-3xl bg-white p-6 md:p-10 lg:col-span-7">
             <div className="flex items-center justify-between">
-              <span className="tag">{width} × {height} см · {n} {n < 5 ? 'двери' : 'дверей'}</span>
+              <span className="tag">{width} × {height} см, {n} {n < 5 ? 'двери' : 'дверей'}</span>
               <button type="button" onClick={() => setOpen((o) => !o)} aria-pressed={open} className="pill pill-o ui-press ui-focus" style={{ height: 38, fontSize: 14 }}>
                 {open ? 'Закрыть двери' : 'Открыть двери'}
               </button>

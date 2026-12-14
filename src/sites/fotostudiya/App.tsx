@@ -79,11 +79,11 @@ function Hero() {
       <div className="vf" aria-hidden="true">
         <i /><i /><i /><i />
         <span className={`focus ${focus ? 'on' : ''}`} />
-        <div className="mono absolute left-[46px] top-[10px] flex items-center gap-2"><span className="rec" /> REC · {CITY}</div>
+        <div className="mono absolute left-[46px] top-[10px] flex items-center gap-2"><span className="rec" /> REC / {CITY}</div>
         <div className="mono absolute bottom-[10px] right-[46px] hidden gap-5 sm:flex"><span>f/2.8</span><span>1/125</span><span>ISO 100</span><span>5600K</span></div>
       </div>
       <div className="wrap relative mt-auto pb-[clamp(48px,9vh,96px)]">
-        <div className="mono text-white/75">Фотостудия · {CITY} · {HALLS.length} зала</div>
+        <div className="mono text-white/75">Фотостудия, {CITY} — {HALLS.length} зала</div>
         <h1 className="h1 m-0 mt-4 max-w-[13ch]">Свет уже выставлен. Осталось <em className="text-[#ffb59c]">прийти</em></h1>
         <p className="mb-0 mt-6 max-w-[34rem] text-[clamp(16px,1.4vw,19px)] text-white/80">Залы от {rub(Math.min(...HALLS.map((h) => h.price)))} в час. Свободное время и цену видно сразу, бронь за минуту без переписки.</p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -116,11 +116,14 @@ function Halls({ pick }: { pick: (id: string) => void }) {
                   <span className="font-semibold">{rub(h.price)}<span className="text-tx-3"> / час</span></span>
                 </div>
                 <p className="mb-0 mt-3 text-[15px] text-tx-2">{h.d}</p>
-                <div className="mono mt-4 text-tx-3">{h.area} м² · потолок {h.ceil.toString().replace('.', ',')} м</div>
+                <div className="mono mt-4 text-tx-3">{h.area} м², потолок {h.ceil.toString().replace('.', ',')} м</div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {h.tags.map((t) => <span key={t} className="rounded-full px-3 py-1 text-[13px] text-tx-2" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>{t}</span>)}
                 </div>
-                <a href="#book" className="ui-dim ui-focus mt-auto pt-6 text-[15px] font-semibold text-r underline underline-offset-4" onClick={() => pick(h.id)}>Свободное время →</a>
+                <a href="#book" className="ui-dim ui-focus mt-auto inline-flex items-center gap-1.5 pt-6 text-[15px] font-semibold text-r underline underline-offset-4" onClick={() => pick(h.id)}>
+                  Свободное время
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4 shrink-0"><path d="M3.5 8h9M8.5 3.5 13 8l-4.5 4.5" /></svg>
+                </a>
               </div>
             </article>
           ))}
@@ -217,7 +220,7 @@ function Booking({ hall, setHall }: { hall: string; setHall: (id: string) => voi
               </div>
             ) : (
               <>
-                <div className="mono text-tx-3">Зал «{h.t}» · {list[day].toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</div>
+                <div className="mono text-tx-3">Зал «{h.t}», {list[day].toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</div>
                 <div className="serif mt-2 text-[24px] leading-tight">{n ? `${from}:00–${from + n}:00, ${n} ч` : 'Выберите часы'}</div>
                 <div className="mt-5 grid gap-1.5 text-[15px] text-tx-2">
                   <div className="flex justify-between"><span>Зал{k > 1 ? ', выходной' : ''}</span><span>{rub(hallSum)}</span></div>
@@ -292,7 +295,7 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-tx-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="serif text-[18px] font-semibold text-tx">{BRAND}</span> · фотостудия · {CITY} · ежедневно 9:00–22:00</span>
+        <span><span className="serif text-[18px] font-semibold text-tx">{BRAND}</span> — фотостудия, {CITY}, ежедневно 9:00–22:00</span>
         <a href={TEL} className="ui-dim ui-focus font-semibold text-tx no-underline">{PHONE}</a>
       </div>
     </footer>
