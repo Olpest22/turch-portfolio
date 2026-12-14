@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
 import { brandOr, cityOr, EMBED, imgOr, param, phoneOr, PITCH, telOf } from '@/shared/brand';
 import { PitchLogo } from '@/shared/PitchLogo';
@@ -56,6 +56,29 @@ function IconUpRight({ className = 'h-4 w-4 shrink-0' }: { className?: string })
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
       <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
     </svg>
+  );
+}
+
+/** Restrained one-time scroll reveal (12px travel, 440ms ease-out, never re-hides). */
+function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) { setShown(true); io.disconnect(); }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`reveal ${shown ? 'is-in' : ''} ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
+      {children}
+    </div>
   );
 }
 
@@ -192,14 +215,16 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
       <section className="relative flex flex-col overflow-hidden bg-bg" aria-label="Главный экран">
         <div aria-hidden="true" className="grain pointer-events-none absolute inset-0" />
         <Header />
-        <div className="wrap relative z-10 grid items-center gap-8 py-12 md:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-start gap-2.5 text-[14px] font-semibold text-pink">
-              <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-[2px] bg-pink" />
-              <span>{PD.kicker || `Рекламно-производственная компания, ${CITY}`}</span>
+        <div className="wrap relative z-10 grid gap-8 py-12 md:py-16 lg:grid-cols-12 lg:items-stretch lg:gap-10 lg:py-20">
+          <div className="flex flex-col justify-between lg:col-span-7">
+            <div>
+              <div className="inline-flex items-start gap-2.5 text-[14px] font-semibold text-pink">
+                <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-[2px] bg-pink" />
+                <span>{PD.kicker || `Рекламно-производственная компания, ${CITY}`}</span>
+              </div>
+              <h1 className="h1 h1-optical m-0 mt-5 max-w-[18ch] text-left">{PD.h1 || 'Наружная реклама, вывески и\u00A0полиграфия'}</h1>
+              <p className="lead m-0 mt-5 max-w-[48ch] text-left">{PD.lead || 'Объёмные буквы, световые короба, брендирование авто и\u00A0витрин, оперативная полиграфия и\u00A0сувениры. Собственное производство и\u00A0монтаж.'}</p>
             </div>
-            <h1 className="h1 h1-optical m-0 mt-5 max-w-[15ch] text-left">{PD.h1 || 'Наружная реклама, вывески и полиграфия'}</h1>
-            <p className="lead m-0 mt-6 max-w-[46ch] text-left">{PD.lead || 'Объёмные буквы, световые короба, брендирование авто и витрин, оперативная полиграфия и сувениры. Собственное производство и монтаж.'}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <a href="#funnel" className="btn btn-a link-upright ui-press ui-focus">
                 Рассчитать в WhatsApp
@@ -212,11 +237,11 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
             </div>
           </div>
           <div className="lg:col-span-5">
-            <figure className="card-surface tile m-0 overflow-hidden rounded-[16px]">
+            <figure className="card-surface tile m-0 flex h-full flex-col overflow-hidden rounded-[16px]">
               <button
                 type="button"
                 onClick={() => onZoom?.(heroItem)}
-                className="group relative block aspect-[16/11] w-full cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left"
+                className="group relative block min-h-[240px] w-full flex-1 cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left"
                 aria-label={`Увеличить фото: ${heroItem.t}`}
               >
                 <img src={IMG(PD.heroImg || 'wall')} alt={heroItem.t} className="h-full w-full object-cover" />
@@ -454,19 +479,28 @@ const STEPS: [string, string][] = [
 ];
 function Process() {
   return (
-    <section className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="proc-title">
+    <section className="border-t border-[var(--line)] bg-bg-2 py-16 md:py-24" aria-labelledby="proc-title">
       <div className="wrap">
-        <h2 id="proc-title" className="h2 m-0 max-w-[16ch]">{REK ? 'От замера до монтажа за неделю' : 'От идеи до света за неделю'}</h2>
-        <ol className="m-0 mt-12 grid list-none gap-8 p-0 md:grid-cols-4">
+        <Reveal>
+          <h2 id="proc-title" className="h2 m-0 max-w-[20ch]">
+            {FUNNEL ? 'От\u00A0замера до\u00A0монтажа за\u00A0неделю' : REK ? 'От замера до монтажа за неделю' : 'От идеи до света за неделю'}
+          </h2>
+          {FUNNEL && (
+            <p className="lead m-0 mt-3 max-w-[52ch]">Прозрачный процесс без&nbsp;скрытых этапов: согласуем макет до&nbsp;запуска в&nbsp;производство.</p>
+          )}
+        </Reveal>
+        <ol className="m-0 mt-10 grid list-none gap-6 p-0 md:grid-cols-4 md:gap-8">
           {STEPS.map(([t, d], k) => (
-            <li key={t}>
-              {REK ? (
+            <li key={t} className={FUNNEL ? 'border-t border-[var(--line)] pt-5' : ''}>
+              {FUNNEL ? (
+                <div className="text-[15px] font-bold tabular-nums text-pink">0{k + 1}</div>
+              ) : REK ? (
                 <div className="text-[40px] font-extrabold leading-none text-pink" style={{ fontFamily: "'Oswald', sans-serif" }}>0{k + 1}</div>
               ) : (
                 <div className="neon text-[44px] font-bold leading-none" style={{ ['--c' as string]: COLORS[k % COLORS.length][0], fontFamily: "'Comfortaa'" } as CSSProperties}>{k + 1}</div>
               )}
-              <h3 className="m-0 mt-5 text-[20px] font-bold">{t}</h3>
-              <p className="mb-0 mt-2 text-tx-2">{d}</p>
+              <h3 className={FUNNEL ? 'm-0 mt-3 text-[19px] font-bold text-tx' : 'm-0 mt-5 text-[20px] font-bold'}>{t}</h3>
+              <p className="mb-0 mt-2 text-[15px] text-tx-2">{d}</p>
             </li>
           ))}
         </ol>
@@ -483,42 +517,41 @@ function FunnelPortfolio({ onPick, onZoom }: { onPick: (tag: string) => void; on
   return (
     <section id="works" className="py-16 md:py-24" aria-labelledby="fworks-title">
       <div className="wrap">
-        <div className="grid gap-4 md:grid-cols-12 md:items-end">
-          <h2 id="fworks-title" className="h2 m-0 md:col-span-7">Выполненные работы</h2>
-          <p className="lead m-0 md:col-span-5">Реальные объекты в городе {CITY}. Нажмите на фото, чтобы рассмотреть детали, или запросите расчёт похожего формата.</p>
-        </div>
+        <Reveal>
+          <h2 id="fworks-title" className="h2 m-0">Выполненные работы</h2>
+          <p className="lead m-0 mt-3 max-w-[54ch]">Реальные объекты в&nbsp;городе {CITY}. Нажмите на&nbsp;фото, чтобы рассмотреть детали, или&nbsp;запросите расчёт похожего формата.</p>
+        </Reveal>
         <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {items.map((x, idx) => (
-            <article
-              key={x.t}
-              className={`card-surface tile flex flex-col overflow-hidden rounded-[16px] ${BENTO_SPANS[idx % BENTO_SPANS.length]}`}
-            >
-              <button
-                type="button"
-                onClick={() => onZoom(x)}
-                className="block h-[240px] w-full cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left sm:h-[280px] lg:h-[310px]"
-                aria-label={`Открыть фото: ${x.t}`}
-              >
-                <img src={IMG(x.img)} alt={x.t} loading="lazy" className="h-full w-full object-cover" />
-              </button>
-              <div className="flex flex-1 flex-col gap-3 p-6">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="m-0 text-[20px] font-bold text-tx">{x.t}</h3>
-                  <span className="text-[15px] font-bold tabular-nums text-pink">{x.p}</span>
+            <Reveal key={x.t} delay={(idx % 2) * 50} className={`flex ${BENTO_SPANS[idx % BENTO_SPANS.length]}`}>
+              <article className="card-surface tile flex w-full flex-col overflow-hidden rounded-[16px]">
+                <button
+                  type="button"
+                  onClick={() => onZoom(x)}
+                  className="block h-[240px] w-full cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left sm:h-[280px] lg:h-[300px]"
+                  aria-label={`Открыть фото: ${x.t}`}
+                >
+                  <img src={IMG(x.img)} alt={x.t} loading="lazy" className="h-full w-full object-cover" />
+                </button>
+                <div className="flex flex-1 flex-col gap-2.5 p-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="m-0 text-[20px] font-bold text-tx">{x.t}</h3>
+                    <span className="text-[15px] font-bold tabular-nums text-pink">{x.p}</span>
+                  </div>
+                  <p className="m-0 text-[15px] text-tx-2">{x.sub}</p>
+                  <div className="mt-auto pt-3">
+                    <a
+                      href="#funnel"
+                      onClick={() => x.tag && onPick(x.tag)}
+                      className="link-arrow ui-dim ui-focus inline-flex items-center gap-1.5 text-[14px] font-semibold text-pink no-underline hover:underline"
+                    >
+                      Рассчитать похожее
+                      <IconArrow />
+                    </a>
+                  </div>
                 </div>
-                <p className="m-0 text-[15px] text-tx-2">{x.sub}</p>
-                <div className="mt-auto pt-2">
-                  <a
-                    href="#funnel"
-                    onClick={() => x.tag && onPick(x.tag)}
-                    className="link-arrow ui-dim ui-focus inline-flex items-center gap-1.5 text-[14px] font-semibold text-pink no-underline hover:underline"
-                  >
-                    Рассчитать похожее
-                    <IconArrow />
-                  </a>
-                </div>
-              </div>
-            </article>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -531,11 +564,11 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
   return (
     <section id="services" className="border-t border-[var(--line)] bg-bg-2 py-16 md:py-24" aria-labelledby="fserv-title">
       <div className="wrap">
-        <div className="grid gap-4 md:grid-cols-12 md:items-end">
-          <h2 id="fserv-title" className="h2 m-0 md:col-span-7">Услуги и ориентиры по цене</h2>
-          <p className="lead m-0 md:col-span-5">Точную стоимость назовём по размерам, тиражу или фото объекта. Работаем с частными заказами и юрлицами.</p>
-        </div>
-        <div className="mt-10 border-t border-[var(--line)]">
+        <Reveal>
+          <h2 id="fserv-title" className="h2 m-0">Услуги и&nbsp;ориентиры по&nbsp;цене</h2>
+          <p className="lead m-0 mt-3 max-w-[54ch]">Точную стоимость назовём по&nbsp;размерам, тиражу или&nbsp;фото объекта. Работаем с&nbsp;частными заказами и&nbsp;юрлицами.</p>
+        </Reveal>
+        <Reveal className="mt-10 border-t border-[var(--line)]">
           {items.map((x, idx) => (
             <div
               key={x.t}
@@ -543,7 +576,7 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
             >
               <div className="text-[14px] font-semibold tabular-nums text-tx-3 md:col-span-1">0{idx + 1}</div>
               <div className="md:col-span-4">
-                <h3 className="m-0 text-[20px] font-bold text-tx">{x.t}</h3>
+                <h3 className="m-0 text-[19px] font-bold text-tx">{x.t}</h3>
               </div>
               <p className="m-0 text-[15px] text-tx-2 md:col-span-4">{x.d}</p>
               <div className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
@@ -559,7 +592,7 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
               </div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -569,12 +602,12 @@ const FUNNEL_READY = ['Есть готовый макет', 'Есть разме
 const FUNNEL_WHEN = ['Срочно (1–3 дня)', 'В течение 1–2 недель', 'Пока прицениваюсь'];
 
 function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) => void }) {
-  const options = PD.funnelOptions ?? ['Вывеска / объёмные буквы', 'Оклейка авто или витрины', 'Полиграфия / сувениры', 'Печати / таблички', 'Другая задача'];
+  const options = PD.funnelOptions ?? ['Вывеска и\u00A0объёмные буквы', 'Оклейка авто или\u00A0витрины', 'Оперативная полиграфия', 'Сувениры и\u00A0брендирование одежды', 'Печати, штампы и\u00A0пломбы', 'Литые таблички и\u00A0знаки'];
   const [ready, setReady] = useState(FUNNEL_READY[1]);
   const [when, setWhen] = useState(FUNNEL_WHEN[1]);
   const [st, setSt] = useState<LeadState>('idle');
   const [phone, setPhone] = useState('');
-  const waText = `Здравствуйте! Нужен расчёт по задаче: ${topic}. Вводные: ${ready.toLowerCase()}. Срок: ${when.toLowerCase()}.`;
+  const waText = `Здравствуйте! Нужен расчёт по задаче: ${topic.replace(/\u00A0/g, ' ')}. Вводные: ${ready.toLowerCase()}. Срок: ${when.toLowerCase()}.`;
   const waHref = PD.whatsapp ? `https://wa.me/${PD.whatsapp}?text=${encodeURIComponent(waText)}` : TEL;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -590,17 +623,17 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
   return (
     <section id="funnel" className="border-t border-[var(--line)] bg-bg py-16 md:py-24" aria-labelledby="funnel-title">
       <div className="wrap">
-        <div className="grid gap-4 md:grid-cols-12 md:items-end">
-          <h2 id="funnel-title" className="h2 m-0 md:col-span-7">Подберите задачу — посчитаем в WhatsApp</h2>
-          <p className="lead m-0 md:col-span-5">Три коротких шага вместо долгой переписки: сразу понятно, что нужно, и мы быстро назовём цену и сроки.</p>
-        </div>
-        <div className="mt-10 grid gap-6 lg:grid-cols-12">
-          <div className="card-surface grid gap-8 rounded-[16px] p-6 md:p-8 lg:col-span-7">
+        <Reveal>
+          <h2 id="funnel-title" className="h2 m-0">Подберите задачу&nbsp;— посчитаем в&nbsp;WhatsApp</h2>
+          <p className="lead m-0 mt-3 max-w-[54ch]">Три коротких шага вместо долгой переписки: сразу понятно, что нужно, и&nbsp;мы&nbsp;быстро назовём цену и&nbsp;сроки.</p>
+        </Reveal>
+        <Reveal className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-stretch">
+          <div className="card-surface grid gap-7 rounded-[16px] p-6 md:p-8 lg:col-span-7">
             <div>
               <div className="text-[14px] font-semibold text-tx">
                 <span className="mr-2 tabular-nums text-pink">01</span>Что нужно сделать?
               </div>
-              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Тип задачи">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Тип задачи">
                 {options.map((opt) => (
                   <button
                     key={opt}
@@ -608,7 +641,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                     role="radio"
                     aria-checked={topic === opt}
                     onClick={() => setTopic(opt)}
-                    className="ui-press ui-focus cursor-pointer rounded-[8px] border px-4 py-2.5 text-[14px] font-medium transition-colors"
+                    className="ui-press ui-focus min-h-[44px] cursor-pointer rounded-[8px] border px-4 py-2.5 text-left text-[14px] font-medium transition-colors"
                     style={topic === opt ? { background: 'var(--pink)', color: LIGHT ? '#ffffff' : '#071120', borderColor: 'var(--pink)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
                   >
                     {opt}
@@ -620,7 +653,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
               <div className="text-[14px] font-semibold text-tx">
                 <span className="mr-2 tabular-nums text-pink">02</span>Что уже есть?
               </div>
-              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Готовность макета">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Готовность макета">
                 {FUNNEL_READY.map((opt) => (
                   <button
                     key={opt}
@@ -628,7 +661,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                     role="radio"
                     aria-checked={ready === opt}
                     onClick={() => setReady(opt)}
-                    className="ui-press ui-focus cursor-pointer rounded-[8px] border px-4 py-2.5 text-[14px] font-medium transition-colors"
+                    className="ui-press ui-focus min-h-[44px] cursor-pointer rounded-[8px] border px-3 py-2.5 text-center text-[14px] font-medium transition-colors"
                     style={ready === opt ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
                   >
                     {opt}
@@ -640,7 +673,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
               <div className="text-[14px] font-semibold text-tx">
                 <span className="mr-2 tabular-nums text-pink">03</span>Когда нужно?
               </div>
-              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Сроки">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Сроки">
                 {FUNNEL_WHEN.map((opt) => (
                   <button
                     key={opt}
@@ -648,7 +681,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                     role="radio"
                     aria-checked={when === opt}
                     onClick={() => setWhen(opt)}
-                    className="ui-press ui-focus cursor-pointer rounded-[8px] border px-4 py-2.5 text-[14px] font-medium transition-colors"
+                    className="ui-press ui-focus min-h-[44px] cursor-pointer rounded-[8px] border px-3 py-2.5 text-center text-[14px] font-medium transition-colors"
                     style={when === opt ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
                   >
                     {opt}
@@ -682,7 +715,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
               {st === 'error' && <p className="mb-0 mt-2 text-[13px] text-[#c81e1e]">Нужно 10 цифр после +7.</p>}
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -705,7 +738,7 @@ function Lightbox({ item, onClose, onPick }: { item: PitchPortfolioItem | null; 
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[920px] overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2 text-tx"
+        className="lb-panel w-full max-w-[920px] overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2 text-tx"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="max-h-[70vh] overflow-hidden bg-bg-3">
@@ -805,8 +838,12 @@ function Lead() {
         </div>
         <div id="lead" className="lg:col-span-6">
           <div className={FUNNEL ? 'card-surface rounded-[16px] p-6 md:p-8' : 'rounded-[24px] bg-bg-2 p-7 md:p-10'} style={FUNNEL ? undefined : { boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
-            <h2 className="h2 m-0">{FUNNEL ? 'Есть фото объекта или готовый макет?' : 'Пришлём визуализацию на вашем фасаде'}</h2>
-            <p className="lead mt-4">{FUNNEL ? 'Пришлите фото или размеры — посчитаем стоимость и подскажем лучший вариант материалов.' : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
+            {FUNNEL ? (
+              <h3 className="m-0 text-[24px] font-bold leading-[1.18] tracking-[-0.02em] text-tx md:text-[28px]">Есть фото объекта или&nbsp;готовый макет?</h3>
+            ) : (
+              <h2 className="h2 m-0">Пришлём визуализацию на вашем фасаде</h2>
+            )}
+            <p className={FUNNEL ? 'm-0 mt-3 text-[15px] leading-relaxed text-tx-2' : 'lead mt-4'}>{FUNNEL ? 'Пришлите фото или\u00A0размеры\u00A0— посчитаем стоимость и\u00A0подскажем лучший вариант материалов.' : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
             {FUNNEL && (PD.address || PD.hours) && (
               <div className="mt-5 grid gap-2 rounded-[8px] border border-[var(--line)] bg-bg-3 p-4 text-[14px] text-tx-2">
                 {PD.address && <div><span className="text-tx">Адрес:</span> {CITY}, {PD.address}</div>}
