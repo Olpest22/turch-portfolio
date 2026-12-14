@@ -4,14 +4,35 @@ import { brandOr, cityOr, EMBED, imgOr, param, phoneOr, PITCH, telOf } from '@/s
 import { PitchLogo } from '@/shared/PitchLogo';
 import { BASE } from '@/lib/base';
 
+type PitchPortfolioItem = { img: string; t: string; sub: string; p: string; tag?: string };
+type PitchServiceItem = { t: string; d: string; p: string; tag?: string };
+type VyveskiPitchData = {
+  variant?: string;
+  mode?: 'funnel';
+  kicker?: string;
+  h1?: string;
+  lead?: string;
+  heroImg?: string;
+  badges?: string[];
+  portfolio?: PitchPortfolioItem[];
+  services?: PitchServiceItem[];
+  funnelOptions?: string[];
+  address?: string;
+  hours?: string;
+  whatsapp?: string;
+  faq?: [string, string][];
+};
+
 const BRAND = brandOr('ЛЮМЕН');
 const CITY = cityOr('Москва и область');
 const IMG = (n: string) => imgOr(n, `${BASE}img/vyveski/${n}.webp`);
 const MD = (n: string) => imgOr(n, `${BASE}img/vyveski/${n}-md.webp`);
 const PHONE = phoneOr('+7 (900) 000-00-00');
 const TEL = telOf(PHONE);
+const PD = (PITCH?.data ?? {}) as VyveskiPitchData;
 /** Full-cycle outdoor advertising / production shop variant (?v=reklama) */
-const REK = param('v') === 'reklama' || PITCH?.data?.variant === 'reklama';
+const REK = param('v') === 'reklama' || PD.variant === 'reklama';
+const FUNNEL = PD.mode === 'funnel';
 if (REK && typeof document !== 'undefined') document.documentElement.dataset.variant = 'reklama';
 
 const COLORS: [string, string][] = REK
@@ -96,12 +117,23 @@ function Header() {
           <span className="truncate text-[17px] font-bold tracking-[0.06em]">{BRAND}</span>
         </a>
         <nav className="hidden items-center gap-7 text-[15px] text-tx-2 md:flex" aria-label="Разделы">
-          <a href="#build" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Конструктор</a>
-          <a href="#types" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">{REK ? 'Услуги' : 'Виды вывесок'}</a>
-          <a href="#works" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Работы</a>
-          <a href="#faq" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Вопросы</a>
+          {FUNNEL ? (
+            <>
+              <a href="#works" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Работы</a>
+              <a href="#services" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Услуги и цены</a>
+              <a href="#funnel" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Расчёт</a>
+              <a href="#faq" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Вопросы</a>
+            </>
+          ) : (
+            <>
+              <a href="#build" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Конструктор</a>
+              <a href="#types" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">{REK ? 'Услуги' : 'Виды вывесок'}</a>
+              <a href="#works" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Работы</a>
+              <a href="#faq" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Вопросы</a>
+            </>
+          )}
         </nav>
-        <a href="#lead" className="btn btn-a ui-press ui-focus" style={{ height: 44, padding: '0 18px', fontSize: 15 }}>Рассчитать</a>
+        <a href={FUNNEL ? '#funnel' : '#lead'} className="btn btn-a ui-press ui-focus" style={{ height: 44, padding: '0 18px', fontSize: 15 }}>Рассчитать</a>
       </div>
     </header>
   );
@@ -114,13 +146,20 @@ function Hero() {
     const t = window.setTimeout(() => setOn(true), 350);
     return () => window.clearTimeout(t);
   }, []);
+  const badges = PD.badges ?? ['Визуализация на фото фасада', 'Помощь с согласованием', 'Своё производство', 'Гарантия 2 года на свет'];
   return (
     <section className="relative flex min-h-[100svh] flex-col overflow-hidden" aria-label="Главный экран">
-      <img src={IMG('wall')} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'brightness(.42) saturate(.9)' }} />
-      <div className="absolute inset-0" style={{ background: REK ? 'radial-gradient(65% 50% at 50% 38%, rgb(255 122 26 / .14), transparent 70%), linear-gradient(180deg, rgb(12 13 17 / .72), rgb(12 13 17 / .55) 45%, rgb(12 13 17 / .97))' : 'radial-gradient(70% 55% at 50% 40%, rgb(255 79 163 / .16), transparent 70%), linear-gradient(180deg, rgb(11 10 15 / .55), transparent 30%, transparent 55%, rgb(11 10 15 / .96))' }} />
+      <img src={IMG(PD.heroImg || 'wall')} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" style={{ filter: FUNNEL ? 'brightness(.32) saturate(.85)' : 'brightness(.42) saturate(.9)' }} />
+      <div className="absolute inset-0" style={{ background: REK ? 'radial-gradient(65% 50% at 50% 38%, color-mix(in srgb, var(--pink) 16%, transparent), transparent 70%), linear-gradient(180deg, rgb(12 13 17 / .78), rgb(12 13 17 / .62) 45%, rgb(12 13 17 / .98))' : 'radial-gradient(70% 55% at 50% 40%, rgb(255 79 163 / .16), transparent 70%), linear-gradient(180deg, rgb(11 10 15 / .55), transparent 30%, transparent 55%, rgb(11 10 15 / .96))' }} />
       <Header />
       <div className="wrap relative z-10 flex flex-1 flex-col items-center justify-center pb-10 pt-28 text-center">
-        {REK ? (
+        {FUNNEL ? (
+          <>
+            <div className="text-[13px] font-semibold uppercase tracking-[0.16em] text-pink">{PD.kicker || `Рекламно-производственная компания · ${CITY}`}</div>
+            <h1 className="h1 m-0 mt-5 max-w-[18ch]">{PD.h1 || 'Наружная реклама, вывески и полиграфия'}</h1>
+            <p className="lead mx-auto mb-0 mt-5 max-w-[38rem]">{PD.lead || 'Объёмные буквы, световые короба, брендирование авто и витрин, оперативная полиграфия и сувениры. Своё производство и монтаж.'}</p>
+          </>
+        ) : REK ? (
           <>
             <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-pink">Рекламно-производственная компания · {CITY}</div>
             <div className="mt-4 min-h-[1.2em] max-w-full px-2" style={{ fontSize: 'clamp(44px, 9.5vw, 124px)' }}>
@@ -141,16 +180,15 @@ function Hero() {
           </>
         )}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a href="#build" className="btn btn-a ui-press ui-focus">{REK ? 'Рассчитать стоимость' : 'Собрать вывеску'}</a>
+          <a href={FUNNEL ? '#funnel' : '#build'} className="btn btn-a ui-press ui-focus">{FUNNEL ? 'Рассчитать в WhatsApp' : REK ? 'Рассчитать стоимость' : 'Собрать вывеску'}</a>
           <a href="#works" className="btn btn-b ui-press ui-press--on-dark ui-focus">Наши работы</a>
         </div>
       </div>
       <div className="relative z-10 border-t border-[var(--line)]">
         <div className="wrap grid grid-cols-2 gap-y-3 py-5 text-[14px] text-tx-2 md:grid-cols-4">
-          <span>Визуализация на фото фасада</span>
-          <span>Помощь с согласованием</span>
-          <span>Своё производство</span>
-          <span>Гарантия 2 года на свет</span>
+          {badges.map((b) => (
+            <span key={b}>{b}</span>
+          ))}
         </div>
       </div>
     </section>
@@ -344,8 +382,192 @@ function Process() {
   );
 }
 
+/* ───────────── funnel mode: portfolio + services + messenger funnel ───────────── */
+function FunnelPortfolio({ onPick }: { onPick: (tag: string) => void }) {
+  const items = PD.portfolio ?? [];
+  return (
+    <section id="works" className="py-20 md:py-28" aria-labelledby="fworks-title">
+      <div className="wrap">
+        <div className="grid gap-5 md:grid-cols-12 md:items-end">
+          <h2 id="fworks-title" className="h2 m-0 md:col-span-7">Примеры выполненных работ</h2>
+          <p className="lead m-0 md:col-span-5">Реальные проекты во Владивостоке. Нажмите на похожий формат, чтобы сразу получить расчёт под ваш объект.</p>
+        </div>
+        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((x) => (
+            <article key={x.t} className="tile flex flex-col overflow-hidden rounded-[22px] bg-bg-2" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
+              <div className="aspect-[16/10] overflow-hidden bg-bg-3">
+                <img src={IMG(x.img)} alt={x.t} loading="lazy" className="h-full w-full object-cover" />
+              </div>
+              <div className="flex flex-1 flex-col gap-3 p-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="m-0 text-[20px] font-bold">{x.t}</h3>
+                  <span className="text-[15px] font-semibold text-pink">{x.p}</span>
+                </div>
+                <p className="m-0 text-[15px] text-tx-2">{x.sub}</p>
+                <div className="mt-auto pt-2">
+                  <a
+                    href="#funnel"
+                    onClick={() => x.tag && onPick(x.tag)}
+                    className="ui-dim ui-focus inline-flex items-center gap-1.5 text-[14px] font-semibold text-pink no-underline hover:underline"
+                  >
+                    Рассчитать похожее →
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
+  const items = PD.services ?? [];
+  return (
+    <section id="services" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="fserv-title">
+      <div className="wrap">
+        <div className="grid gap-5 md:grid-cols-12 md:items-end">
+          <h2 id="fserv-title" className="h2 m-0 md:col-span-7">Услуги и ориентировочные цены</h2>
+          <p className="lead m-0 md:col-span-5">Точную стоимость назовём по размерам или фото объекта — работаем с частными заказами и юрлицами.</p>
+        </div>
+        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((x) => (
+            <article key={x.t} className="flex flex-col justify-between gap-4 rounded-[20px] bg-bg-3 p-6" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
+              <div>
+                <div className="text-[14px] font-semibold text-pink">{x.p}</div>
+                <h3 className="m-0 mt-2 text-[20px] font-bold">{x.t}</h3>
+                <p className="mb-0 mt-2 text-[15px] text-tx-2">{x.d}</p>
+              </div>
+              <a href="#funnel" onClick={() => onPick(x.tag ?? x.t)} className="ui-dim ui-focus text-[14px] font-medium text-tx no-underline hover:text-pink">
+                Запросить расчёт →
+              </a>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const FUNNEL_READY = ['Есть готовый макет', 'Есть размеры или фото', 'Нужен дизайн с нуля'];
+const FUNNEL_WHEN = ['Срочно (1–3 дня)', 'В течение 1–2 недель', 'Пока прицениваюсь'];
+
+function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) => void }) {
+  const options = PD.funnelOptions ?? ['Вывеска / объёмные буквы', 'Оклейка авто или витрины', 'Полиграфия / сувениры', 'Печати / таблички', 'Другая задача'];
+  const [ready, setReady] = useState(FUNNEL_READY[1]);
+  const [when, setWhen] = useState(FUNNEL_WHEN[1]);
+  const [st, setSt] = useState<LeadState>('idle');
+  const [phone, setPhone] = useState('');
+  const waText = `Здравствуйте! Нужен расчёт по задаче: ${topic}. Вводные: ${ready.toLowerCase()}. Срок: ${when.toLowerCase()}.`;
+  const waHref = PD.whatsapp ? `https://wa.me/${PD.whatsapp}?text=${encodeURIComponent(waText)}` : TEL;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (st === 'pending') return;
+    setSt('pending');
+    try {
+      await fakeSubmit(phone);
+      setSt('done');
+    } catch {
+      setSt('error');
+    }
+  };
+  return (
+    <section id="funnel" className="border-t border-[var(--line)] py-20 md:py-28" aria-labelledby="funnel-title">
+      <div className="wrap">
+        <div className="grid gap-5 md:grid-cols-12 md:items-end">
+          <h2 id="funnel-title" className="h2 m-0 md:col-span-7">Подберите задачу — посчитаем в WhatsApp</h2>
+          <p className="lead m-0 md:col-span-5">Три коротких клика вместо долгих переписок: сразу понятно, что нужно, и мы быстро назовём цену и сроки.</p>
+        </div>
+        <div className="mt-12 grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-7 rounded-[24px] bg-bg-2 p-6 md:p-8 lg:col-span-7" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
+            <div>
+              <div className="text-[14px] font-semibold text-pink">Шаг 1 · Что нужно сделать?</div>
+              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Тип задачи">
+                {options.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    role="radio"
+                    aria-checked={topic === opt}
+                    onClick={() => setTopic(opt)}
+                    className="ui-press ui-focus rounded-full border-0 px-4 py-2.5 text-[15px] font-medium transition-colors cursor-pointer"
+                    style={topic === opt ? { background: 'var(--pink)', color: '#0b0e14' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', boxShadow: 'inset 0 0 0 1px var(--line)' }}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="text-[14px] font-semibold text-pink">Шаг 2 · Что уже есть?</div>
+              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Готовность макета">
+                {FUNNEL_READY.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    role="radio"
+                    aria-checked={ready === opt}
+                    onClick={() => setReady(opt)}
+                    className="ui-press ui-focus rounded-full border-0 px-4 py-2.5 text-[15px] font-medium transition-colors cursor-pointer"
+                    style={ready === opt ? { background: 'var(--tx)', color: 'var(--bg)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', boxShadow: 'inset 0 0 0 1px var(--line)' }}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="text-[14px] font-semibold text-pink">Шаг 3 · Когда нужно?</div>
+              <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Сроки">
+                {FUNNEL_WHEN.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    role="radio"
+                    aria-checked={when === opt}
+                    onClick={() => setWhen(opt)}
+                    className="ui-press ui-focus rounded-full border-0 px-4 py-2.5 text-[15px] font-medium transition-colors cursor-pointer"
+                    style={when === opt ? { background: 'var(--tx)', color: 'var(--bg)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', boxShadow: 'inset 0 0 0 1px var(--line)' }}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col justify-between gap-6 rounded-[24px] bg-bg-2 p-6 md:p-8 lg:col-span-5" style={{ boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
+            <div>
+              <div className="text-[14px] text-tx-3">Готовое сообщение менеджеру</div>
+              <p className="mb-0 mt-3 rounded-[16px] bg-bg-3 p-4 text-[15px] text-tx" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>{waText}</p>
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="btn btn-a ui-press ui-focus mt-5 w-full">
+                Отправить заявку в WhatsApp
+              </a>
+            </div>
+            <div className="border-t border-[var(--line)] pt-5">
+              <div className="text-[14px] text-tx-3">Или оставьте номер — перезвоним сами</div>
+              {st === 'done' ? (
+                <div className="mt-3 rounded-2xl p-4 text-[14px] text-tx-2" style={{ boxShadow: 'inset 0 0 0 1.5px var(--pink)' }} role="status">
+                  Заявка проверена в демо-режиме. На рабочем сайте она сразу придёт вам в мессенджер.
+                </div>
+              ) : (
+                <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+                  <label htmlFor="fp" className="sr-only">Телефон</label>
+                  <input id="fp" className="field flex-1" inputMode="tel" autoComplete="tel" placeholder="+7 (___) ___-__-__" value={phone} aria-invalid={st === 'error'} onChange={(e) => { setPhone(formatPhone(e.target.value)); if (st === 'error') setSt('idle'); }} />
+                  <button type="submit" className="btn btn-b ui-press ui-focus shrink-0" aria-busy={st === 'pending'}>{st === 'pending' ? '…' : 'Жду звонка'}</button>
+                </form>
+              )}
+              {st === 'error' && <p className="mb-0 mt-2 text-[13px] text-[#ff8a8a]">Нужно 10 цифр после +7.</p>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ───────────── faq + lead ───────────── */
-const FAQ: [string, string][] = [
+const FAQ: [string, string][] = PD.faq ?? [
   ['Нужно ли согласовывать вывеску?', 'Во многих городах фасадные вывески согласуют по дизайн-коду. Подготовим эскиз под требования и поможем с документами.'],
   ['Сколько служит неон?', 'Гибкий неон служит 5–7 лет и больше. На свет и электрику даём гарантию 2 года.'],
   ['Можно сделать по нашему логотипу?', 'Да. Пришлите логотип в любом виде — перерисуем его под производство.'],
@@ -383,20 +605,27 @@ function Lead() {
           </div>
         </div>
         <div id="lead" className="lg:col-span-6">
-          <div className="rounded-[24px] bg-bg-2 p-7 md:p-10" style={{ boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px rgb(255 79 163 / .5)' }}>
-            <h2 className="h2 m-0">Пришлём визуализацию на вашем фасаде</h2>
-            <p className="lead mt-4">Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.</p>
+          <div className="rounded-[24px] bg-bg-2 p-7 md:p-10" style={{ boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
+            <h2 className="h2 m-0">{FUNNEL ? 'Есть фото объекта или готовый макет?' : 'Пришлём визуализацию на вашем фасаде'}</h2>
+            <p className="lead mt-4">{FUNNEL ? 'Пришлите фото или размеры — посчитаем стоимость и подскажем лучший вариант материалов.' : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
+            {FUNNEL && (PD.address || PD.hours) && (
+              <div className="mt-5 grid gap-1.5 rounded-[16px] bg-bg-3 p-4 text-[14px] text-tx-2" style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}>
+                {PD.address && <div><span className="text-tx">Адрес:</span> {CITY}, {PD.address}</div>}
+                {PD.hours && <div><span className="text-tx">Режим работы:</span> {PD.hours}</div>}
+                <div><span className="text-tx">Телефон / WhatsApp:</span> <a href={TEL} className="text-pink no-underline">{PHONE}</a></div>
+              </div>
+            )}
             {st === 'done' ? (
               <div className="mt-8 rounded-2xl p-6" style={{ boxShadow: 'inset 0 0 0 1.5px var(--pink)' }} role="status">
                 <div className="text-[20px] font-bold">Заявка принята</div>
-                <p className="mb-0 mt-2 text-tx-2">Это демо-сайт студии TURCH: заявка никуда не отправилась. На вашем сайте она придёт в Telegram.</p>
+                <p className="mb-0 mt-2 text-tx-2">Это демо-сайт студии TURCH: заявка никуда не отправилась. На вашем сайте она придёт в мессенджер.</p>
               </div>
             ) : (
               <form onSubmit={submit} noValidate className="mt-8 grid gap-3">
                 <label htmlFor="vp" className="sr-only">Телефон</label>
                 <input id="vp" className="field" inputMode="tel" autoComplete="tel" placeholder="+7 (___) ___-__-__" value={phone} aria-invalid={st === 'error'} aria-describedby={st === 'error' ? 'vp-e' : undefined} onChange={(e) => { setPhone(formatPhone(e.target.value)); if (st === 'error') setSt('idle'); }} />
                 {st === 'error' && <p id="vp-e" className="m-0 text-[14px] text-[#ff8a8a]">Нужно 10 цифр после +7.</p>}
-                <button type="submit" className="btn btn-a ui-press ui-focus w-full" aria-busy={st === 'pending'}>{st === 'pending' ? 'Отправляем…' : 'Получить визуализацию'}</button>
+                <button type="submit" className="btn btn-a ui-press ui-focus w-full" aria-busy={st === 'pending'}>{st === 'pending' ? 'Отправляем…' : FUNNEL ? 'Запросить расчёт' : 'Получить визуализацию'}</button>
               </form>
             )}
           </div>
@@ -410,7 +639,7 @@ function Footer() {
   return (
     <footer className="border-t border-[var(--line)] py-10 pb-24 text-[14px] text-tx-3">
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
-        <span><span className="font-bold text-tx">{BRAND}</span> · {REK ? 'наружная реклама и вывески' : 'вывески и неон'} · {CITY}</span>
+        <span><span className="font-bold text-tx">{BRAND}</span> · {FUNNEL ? 'рекламно-производственная компания и типография' : REK ? 'наружная реклама и вывески' : 'вывески и неон'} · {CITY}{PD.address ? ` · ${PD.address}` : ''}</span>
         <a href={TEL} className="ui-dim ui-focus text-tx no-underline">{PHONE}</a>
       </div>
     </footer>
@@ -419,6 +648,7 @@ function Footer() {
 
 export default function App() {
   const ref = useRef(false);
+  const [topic, setTopic] = useState(PD.funnelOptions?.[0] ?? 'Вывеска / объёмные буквы');
   useEffect(() => {
     if (!ref.current) document.title = REK ? `${BRAND} — наружная реклама, вывески и печать` : `${BRAND} — вывески, неон и объёмные буквы`;
     ref.current = true;
@@ -427,9 +657,19 @@ export default function App() {
     <>
       <Hero />
       <main>
-        <Builder />
-        <Types />
-        <Works />
+        {FUNNEL ? (
+          <>
+            <FunnelPortfolio onPick={setTopic} />
+            <FunnelServices onPick={setTopic} />
+            <LeadFunnel topic={topic} setTopic={setTopic} />
+          </>
+        ) : (
+          <>
+            <Builder />
+            <Types />
+            <Works />
+          </>
+        )}
         <Process />
         <Lead />
       </main>
