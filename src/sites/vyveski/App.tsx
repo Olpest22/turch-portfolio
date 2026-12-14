@@ -10,6 +10,7 @@ type PitchServiceItem = { t: string; d: string; p: string; tag?: string };
 type VyveskiPitchData = {
   variant?: string;
   mode?: 'funnel';
+  theme?: 'light' | 'dark';
   kicker?: string;
   h1?: string;
   lead?: string;
@@ -35,9 +36,11 @@ const PD = (PITCH?.data ?? {}) as VyveskiPitchData;
 /** Full-cycle outdoor advertising / production shop variant (?v=reklama) */
 const REK = param('v') === 'reklama' || PD.variant === 'reklama';
 const FUNNEL = PD.mode === 'funnel';
+const LIGHT = PD.theme === 'light';
 if (typeof document !== 'undefined') {
   if (REK) document.documentElement.dataset.variant = 'reklama';
   if (FUNNEL) document.documentElement.dataset.mode = 'funnel';
+  if (LIGHT) document.documentElement.dataset.theme = 'light';
 }
 
 function IconArrow({ className = 'h-4 w-4 shrink-0' }: { className?: string }) {
@@ -125,17 +128,19 @@ function Sign({ text, kind, color, font, size, animate }: { text: string; kind: 
 /* ───────────── header ───────────── */
 function Header() {
   return (
-    <header className={FUNNEL ? 'relative z-30 border-b border-[var(--line)]' : 'absolute inset-x-0 top-0 z-30'}>
+    <header className={FUNNEL ? 'relative z-30 border-b border-[var(--line)] bg-bg-2/90 backdrop-blur-md' : 'absolute inset-x-0 top-0 z-30'}>
       <div className="wrap flex h-[72px] items-center justify-between gap-4">
         <a href="#" className="ui-dim ui-focus flex min-w-0 items-center gap-3 text-tx no-underline" aria-label={`${BRAND}, наверх`}>
-          <PitchLogo chip>
-            {REK ? (
-              <span className="grid h-8 w-8 place-items-center rounded-[8px] bg-pink text-[17px] font-extrabold text-[#160a00]">{BRAND.slice(0, 1)}</span>
-            ) : (
-              <span className="neon text-[26px] font-bold" style={{ ['--c' as string]: 'var(--pink)', fontFamily: "'Comfortaa'" } as CSSProperties}>{BRAND.slice(0, 1)}</span>
-            )}
-          </PitchLogo>
-          <span className="truncate text-[17px] font-bold tracking-[0.04em]">{BRAND}</span>
+          <div className={LIGHT ? 'overflow-hidden rounded-[6px]' : ''}>
+            <PitchLogo chip={!LIGHT} size={34}>
+              {REK ? (
+                <span className="grid h-8 w-8 place-items-center rounded-[8px] bg-pink text-[17px] font-extrabold text-white">{BRAND.slice(0, 1)}</span>
+              ) : (
+                <span className="neon text-[26px] font-bold" style={{ ['--c' as string]: 'var(--pink)', fontFamily: "'Comfortaa'" } as CSSProperties}>{BRAND.slice(0, 1)}</span>
+              )}
+            </PitchLogo>
+          </div>
+          <span className="truncate text-[18px] font-bold tracking-[0.02em]">{BRAND}</span>
         </a>
         <nav className="hidden items-center gap-8 text-[15px] text-tx-2 md:flex" aria-label="Разделы">
           {FUNNEL ? (
@@ -168,7 +173,7 @@ function Header() {
 }
 
 /* ───────────── hero: asymmetric architectural split in funnel mode, classic neon/reklama otherwise ───────────── */
-function Hero() {
+function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const t = window.setTimeout(() => setOn(true), 350);
@@ -176,36 +181,48 @@ function Hero() {
   }, []);
   const badges: PitchBadge[] = PD.badges ?? ['Визуализация на фото фасада', 'Помощь с согласованием', 'Своё производство', 'Гарантия 2 года на свет'];
   if (FUNNEL) {
+    const heroItem: PitchPortfolioItem = {
+      img: PD.heroImg || 'wall',
+      t: PD.heroCaption || `Реализованный проект, ${CITY}`,
+      sub: 'Собственное производство и монтаж фасадных конструкций во Владивостоке.',
+      p: 'от 45 000 ₽',
+      tag: PD.funnelOptions?.[0],
+    };
     return (
       <section className="relative flex flex-col overflow-hidden bg-bg" aria-label="Главный экран">
         <div aria-hidden="true" className="grain pointer-events-none absolute inset-0" />
         <Header />
         <div className="wrap relative z-10 grid items-center gap-8 py-12 md:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 text-[14px] font-medium text-pink">
-              <span aria-hidden="true" className="h-2 w-2 rounded-[2px] bg-pink" />
-              {PD.kicker || `Рекламно-производственная компания, ${CITY}`}
+            <div className="inline-flex items-start gap-2.5 text-[14px] font-semibold text-pink">
+              <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-[2px] bg-pink" />
+              <span>{PD.kicker || `Рекламно-производственная компания, ${CITY}`}</span>
             </div>
-            <h1 className="h1 m-0 mt-6 max-w-[15ch] text-left">{PD.h1 || 'Наружная реклама, вывески и полиграфия'}</h1>
+            <h1 className="h1 h1-optical m-0 mt-5 max-w-[15ch] text-left">{PD.h1 || 'Наружная реклама, вывески и полиграфия'}</h1>
             <p className="lead m-0 mt-6 max-w-[46ch] text-left">{PD.lead || 'Объёмные буквы, световые короба, брендирование авто и витрин, оперативная полиграфия и сувениры. Собственное производство и монтаж.'}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a href="#funnel" className="btn btn-a ui-press ui-focus">
+              <a href="#funnel" className="btn btn-a link-upright ui-press ui-focus">
                 Рассчитать в WhatsApp
                 <IconUpRight />
               </a>
-              <a href="#works" className="btn btn-b ui-press ui-press--on-dark ui-focus">
+              <a href="#works" className="btn btn-b link-arrow ui-press ui-focus">
                 Смотреть работы
                 <IconArrow />
               </a>
             </div>
           </div>
           <div className="lg:col-span-5">
-            <figure className="m-0 overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2">
-              <div className="aspect-[16/11] overflow-hidden bg-bg-3">
-                <img src={IMG(PD.heroImg || 'wall')} alt={PD.heroCaption || BRAND} className="h-full w-full object-cover" />
-              </div>
+            <figure className="card-surface tile m-0 overflow-hidden rounded-[16px]">
+              <button
+                type="button"
+                onClick={() => onZoom?.(heroItem)}
+                className="group relative block aspect-[16/11] w-full cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left"
+                aria-label={`Увеличить фото: ${heroItem.t}`}
+              >
+                <img src={IMG(PD.heroImg || 'wall')} alt={heroItem.t} className="h-full w-full object-cover" />
+              </button>
               <figcaption className="flex items-center justify-between gap-4 border-t border-[var(--line)] px-4 py-3 text-[13px] text-tx-2">
-                <span className="truncate">{PD.heroCaption || `Реализованный проект, ${CITY}`}</span>
+                <span className="truncate font-medium text-tx">{PD.heroCaption || `Реализованный проект, ${CITY}`}</span>
                 <span className="shrink-0 font-semibold tabular-nums text-tx-3">01 / 06</span>
               </figcaption>
             </figure>
@@ -218,7 +235,7 @@ function Hero() {
               const sub = typeof b === 'string' ? '' : b.sub;
               return (
                 <div key={val} className={`py-4 md:py-5 ${i > 0 ? 'md:pl-6' : ''} md:pr-6`}>
-                  <div className="text-[15px] font-semibold tabular-nums text-tx">{val}</div>
+                  <div className="text-[15px] font-bold tabular-nums text-tx">{val}</div>
                   {sub && <div className="mt-0.5 text-[13px] text-tx-3">{sub}</div>}
                 </div>
               );
@@ -461,35 +478,40 @@ function Process() {
 /* ───────────── funnel mode: asymmetric bento portfolio + ruled index + messenger funnel ───────────── */
 const BENTO_SPANS = ['lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7', 'lg:col-span-6', 'lg:col-span-6'];
 
-function FunnelPortfolio({ onPick }: { onPick: (tag: string) => void }) {
+function FunnelPortfolio({ onPick, onZoom }: { onPick: (tag: string) => void; onZoom: (item: PitchPortfolioItem) => void }) {
   const items = PD.portfolio ?? [];
   return (
     <section id="works" className="py-16 md:py-24" aria-labelledby="fworks-title">
       <div className="wrap">
         <div className="grid gap-4 md:grid-cols-12 md:items-end">
           <h2 id="fworks-title" className="h2 m-0 md:col-span-7">Выполненные работы</h2>
-          <p className="lead m-0 md:col-span-5">Реальные объекты в городе {CITY}. Выберите похожий формат, чтобы сразу запросить расчёт под ваш фасад или тираж.</p>
+          <p className="lead m-0 md:col-span-5">Реальные объекты в городе {CITY}. Нажмите на фото, чтобы рассмотреть детали, или запросите расчёт похожего формата.</p>
         </div>
-        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {items.map((x, idx) => (
             <article
               key={x.t}
-              className={`tile flex flex-col overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2 ${BENTO_SPANS[idx % BENTO_SPANS.length]}`}
+              className={`card-surface tile flex flex-col overflow-hidden rounded-[16px] ${BENTO_SPANS[idx % BENTO_SPANS.length]}`}
             >
-              <div className="h-[240px] overflow-hidden bg-bg-3 sm:h-[280px] lg:h-[310px]">
+              <button
+                type="button"
+                onClick={() => onZoom(x)}
+                className="block h-[240px] w-full cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left sm:h-[280px] lg:h-[310px]"
+                aria-label={`Открыть фото: ${x.t}`}
+              >
                 <img src={IMG(x.img)} alt={x.t} loading="lazy" className="h-full w-full object-cover" />
-              </div>
+              </button>
               <div className="flex flex-1 flex-col gap-3 p-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="m-0 text-[20px] font-bold">{x.t}</h3>
-                  <span className="text-[15px] font-semibold tabular-nums text-pink">{x.p}</span>
+                  <h3 className="m-0 text-[20px] font-bold text-tx">{x.t}</h3>
+                  <span className="text-[15px] font-bold tabular-nums text-pink">{x.p}</span>
                 </div>
                 <p className="m-0 text-[15px] text-tx-2">{x.sub}</p>
                 <div className="mt-auto pt-2">
                   <a
                     href="#funnel"
                     onClick={() => x.tag && onPick(x.tag)}
-                    className="ui-dim ui-focus inline-flex items-center gap-1.5 text-[14px] font-semibold text-pink no-underline hover:underline"
+                    className="link-arrow ui-dim ui-focus inline-flex items-center gap-1.5 text-[14px] font-semibold text-pink no-underline hover:underline"
                   >
                     Рассчитать похожее
                     <IconArrow />
@@ -525,11 +547,11 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
               </div>
               <p className="m-0 text-[15px] text-tx-2 md:col-span-4">{x.d}</p>
               <div className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
-                <span className="text-[16px] font-semibold tabular-nums text-tx">{x.p}</span>
+                <span className="text-[16px] font-bold tabular-nums text-tx">{x.p}</span>
                 <a
                   href="#funnel"
                   onClick={() => onPick(x.tag ?? x.t)}
-                  className="ui-dim ui-focus inline-flex items-center gap-1 text-[14px] font-semibold text-pink no-underline hover:underline"
+                  className="link-arrow ui-dim ui-focus inline-flex items-center gap-1 text-[14px] font-semibold text-pink no-underline hover:underline"
                 >
                   Расчёт
                   <IconArrow />
@@ -566,14 +588,14 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
     }
   };
   return (
-    <section id="funnel" className="border-t border-[var(--line)] py-16 md:py-24" aria-labelledby="funnel-title">
+    <section id="funnel" className="border-t border-[var(--line)] bg-bg py-16 md:py-24" aria-labelledby="funnel-title">
       <div className="wrap">
         <div className="grid gap-4 md:grid-cols-12 md:items-end">
           <h2 id="funnel-title" className="h2 m-0 md:col-span-7">Подберите задачу — посчитаем в WhatsApp</h2>
           <p className="lead m-0 md:col-span-5">Три коротких шага вместо долгой переписки: сразу понятно, что нужно, и мы быстро назовём цену и сроки.</p>
         </div>
         <div className="mt-10 grid gap-6 lg:grid-cols-12">
-          <div className="grid gap-8 rounded-[16px] border border-[var(--line)] bg-bg-2 p-6 md:p-8 lg:col-span-7">
+          <div className="card-surface grid gap-8 rounded-[16px] p-6 md:p-8 lg:col-span-7">
             <div>
               <div className="text-[14px] font-semibold text-tx">
                 <span className="mr-2 tabular-nums text-pink">01</span>Что нужно сделать?
@@ -587,7 +609,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                     aria-checked={topic === opt}
                     onClick={() => setTopic(opt)}
                     className="ui-press ui-focus cursor-pointer rounded-[8px] border px-4 py-2.5 text-[14px] font-medium transition-colors"
-                    style={topic === opt ? { background: 'var(--pink)', color: '#071120', borderColor: 'var(--pink)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
+                    style={topic === opt ? { background: 'var(--pink)', color: LIGHT ? '#ffffff' : '#071120', borderColor: 'var(--pink)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
                   >
                     {opt}
                   </button>
@@ -607,7 +629,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                     aria-checked={ready === opt}
                     onClick={() => setReady(opt)}
                     className="ui-press ui-focus cursor-pointer rounded-[8px] border px-4 py-2.5 text-[14px] font-medium transition-colors"
-                    style={ready === opt ? { background: 'var(--tx)', color: 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
+                    style={ready === opt ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
                   >
                     {opt}
                   </button>
@@ -627,7 +649,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                     aria-checked={when === opt}
                     onClick={() => setWhen(opt)}
                     className="ui-press ui-focus cursor-pointer rounded-[8px] border px-4 py-2.5 text-[14px] font-medium transition-colors"
-                    style={when === opt ? { background: 'var(--tx)', color: 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
+                    style={when === opt ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
                   >
                     {opt}
                   </button>
@@ -635,11 +657,11 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
               </div>
             </div>
           </div>
-          <div className="flex flex-col justify-between gap-6 rounded-[16px] border border-[var(--line)] bg-bg-2 p-6 md:p-8 lg:col-span-5">
+          <div className="card-surface flex flex-col justify-between gap-6 rounded-[16px] p-6 md:p-8 lg:col-span-5">
             <div>
               <div className="text-[14px] font-medium text-tx-3">Готовое сообщение менеджеру</div>
               <p className="mb-0 mt-3 rounded-[8px] border border-[var(--line)] bg-bg-3 p-4 text-[15px] text-tx">{waText}</p>
-              <a href={waHref} target="_blank" rel="noopener noreferrer" className="btn btn-a ui-press ui-focus mt-5 w-full">
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="btn btn-a link-upright ui-press ui-focus mt-5 w-full">
                 Отправить заявку в WhatsApp
                 <IconUpRight />
               </a>
@@ -657,12 +679,89 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                   <button type="submit" className="btn btn-b ui-press ui-focus shrink-0" aria-busy={st === 'pending'}>{st === 'pending' ? '…' : 'Жду звонка'}</button>
                 </form>
               )}
-              {st === 'error' && <p className="mb-0 mt-2 text-[13px] text-[#ff8a8a]">Нужно 10 цифр после +7.</p>}
+              {st === 'error' && <p className="mb-0 mt-2 text-[13px] text-[#c81e1e]">Нужно 10 цифр после +7.</p>}
             </div>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function Lightbox({ item, onClose, onPick }: { item: PitchPortfolioItem | null; onClose: () => void; onPick: (tag: string) => void }) {
+  useEffect(() => {
+    if (!item) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [item, onClose]);
+  if (!item) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.t}
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[920px] overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2 text-tx"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="max-h-[70vh] overflow-hidden bg-bg-3">
+          <img src={IMG(item.img)} alt={item.t} className="block max-h-[70vh] w-full object-contain" />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] p-5">
+          <div>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h3 className="m-0 text-[19px] font-bold">{item.t}</h3>
+              <span className="text-[15px] font-bold tabular-nums text-pink">{item.p}</span>
+            </div>
+            <p className="mb-0 mt-1 text-[14px] text-tx-2">{item.sub}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href="#funnel"
+              onClick={() => { if (item.tag) onPick(item.tag); onClose(); }}
+              className="btn btn-a link-arrow ui-press ui-focus"
+              style={{ height: 42, padding: '0 18px', fontSize: 14 }}
+            >
+              Рассчитать похожее
+              <IconArrow />
+            </a>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-b ui-press ui-focus"
+              style={{ height: 42, padding: '0 16px', fontSize: 14 }}
+            >
+              Закрыть
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileStickyBar() {
+  if (!FUNNEL) return null;
+  const waHref = PD.whatsapp ? `https://wa.me/${PD.whatsapp}` : '#funnel';
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-bg-2/95 px-4 py-2.5 backdrop-blur-md md:hidden"
+      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
+    >
+      <div className="grid grid-cols-2 gap-2.5">
+        <a href={waHref} target="_blank" rel="noopener noreferrer" className="btn btn-a ui-press ui-focus w-full" style={{ height: 44, padding: '0 12px', fontSize: 14 }}>
+          WhatsApp
+          <IconUpRight />
+        </a>
+        <a href={TEL} className="btn btn-b ui-press ui-focus w-full" style={{ height: 44, padding: '0 12px', fontSize: 14 }}>
+          Позвонить
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -705,7 +804,7 @@ function Lead() {
           </div>
         </div>
         <div id="lead" className="lg:col-span-6">
-          <div className={FUNNEL ? 'rounded-[16px] border border-[var(--line)] bg-bg-2 p-6 md:p-8' : 'rounded-[24px] bg-bg-2 p-7 md:p-10'} style={FUNNEL ? undefined : { boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
+          <div className={FUNNEL ? 'card-surface rounded-[16px] p-6 md:p-8' : 'rounded-[24px] bg-bg-2 p-7 md:p-10'} style={FUNNEL ? undefined : { boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
             <h2 className="h2 m-0">{FUNNEL ? 'Есть фото объекта или готовый макет?' : 'Пришлём визуализацию на вашем фасаде'}</h2>
             <p className="lead mt-4">{FUNNEL ? 'Пришлите фото или размеры — посчитаем стоимость и подскажем лучший вариант материалов.' : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
             {FUNNEL && (PD.address || PD.hours) && (
@@ -752,17 +851,18 @@ function Footer() {
 export default function App() {
   const ref = useRef(false);
   const [topic, setTopic] = useState(PD.funnelOptions?.[0] ?? 'Вывеска / объёмные буквы');
+  const [zoomItem, setZoomItem] = useState<PitchPortfolioItem | null>(null);
   useEffect(() => {
     if (!ref.current) document.title = REK ? `${BRAND} — наружная реклама, вывески и печать` : `${BRAND} — вывески, неон и объёмные буквы`;
     ref.current = true;
   }, []);
   return (
     <>
-      <Hero />
+      <Hero onZoom={setZoomItem} />
       <main>
         {FUNNEL ? (
           <>
-            <FunnelPortfolio onPick={setTopic} />
+            <FunnelPortfolio onPick={setTopic} onZoom={setZoomItem} />
             <FunnelServices onPick={setTopic} />
             <LeadFunnel topic={topic} setTopic={setTopic} />
           </>
@@ -777,7 +877,9 @@ export default function App() {
         <Lead />
       </main>
       <Footer />
-      {!EMBED && <DemoBadge tone="dark" />}
+      <Lightbox item={zoomItem} onClose={() => setZoomItem(null)} onPick={setTopic} />
+      <MobileStickyBar />
+      {!EMBED && <DemoBadge tone={LIGHT ? 'light' : 'dark'} />}
     </>
   );
 }
