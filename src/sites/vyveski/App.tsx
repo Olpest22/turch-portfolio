@@ -16,10 +16,21 @@ type VyveskiPitchData = {
   lead?: string;
   heroImg?: string;
   heroCaption?: string;
+  heroSub?: string;
+  heroPrice?: string;
   badges?: PitchBadge[];
   portfolio?: PitchPortfolioItem[];
   services?: PitchServiceItem[];
+  servicesLead?: string;
   funnelOptions?: string[];
+  funnelReady?: string[];
+  procTitle?: string;
+  procLead?: string;
+  steps?: [string, string][];
+  leadTitle?: string;
+  leadSub?: string;
+  footerDesc?: string;
+  pageTitle?: string;
   address?: string;
   hours?: string;
   whatsapp?: string;
@@ -207,8 +218,8 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
     const heroItem: PitchPortfolioItem = {
       img: PD.heroImg || 'wall',
       t: PD.heroCaption || `Реализованный проект, ${CITY}`,
-      sub: 'Собственное производство и монтаж фасадных конструкций во Владивостоке.',
-      p: 'от 45 000 ₽',
+      sub: PD.heroSub || `Собственное производство и монтаж в городе ${CITY}.`,
+      p: PD.heroPrice || 'от 45 000 ₽',
       tag: PD.funnelOptions?.[0],
     };
     return (
@@ -478,19 +489,20 @@ const STEPS: [string, string][] = [
   ['Производство и монтаж', 'Изготавливаем за 5–7 дней и монтируем за один выезд.'],
 ];
 function Process() {
+  const steps = PD.steps ?? STEPS;
   return (
     <section className="border-t border-[var(--line)] bg-bg-2 py-16 md:py-24" aria-labelledby="proc-title">
       <div className="wrap">
         <Reveal>
           <h2 id="proc-title" className="h2 m-0 max-w-[20ch]">
-            {FUNNEL ? 'От\u00A0замера до\u00A0монтажа за\u00A0неделю' : REK ? 'От замера до монтажа за неделю' : 'От идеи до света за неделю'}
+            {FUNNEL ? (PD.procTitle || 'От\u00A0замера до\u00A0монтажа за\u00A0неделю') : REK ? 'От замера до монтажа за неделю' : 'От идеи до света за неделю'}
           </h2>
           {FUNNEL && (
-            <p className="lead m-0 mt-3 max-w-[52ch]">Прозрачный процесс без&nbsp;скрытых этапов: согласуем макет до&nbsp;запуска в&nbsp;производство.</p>
+            <p className="lead m-0 mt-3 max-w-[52ch]">{PD.procLead || 'Прозрачный процесс без\u00A0скрытых этапов: согласуем макет до\u00A0запуска в\u00A0производство.'}</p>
           )}
         </Reveal>
         <ol className="m-0 mt-10 grid list-none gap-6 p-0 md:grid-cols-4 md:gap-8">
-          {STEPS.map(([t, d], k) => (
+          {steps.map(([t, d], k) => (
             <li key={t} className={FUNNEL ? 'border-t border-[var(--line)] pt-5' : ''}>
               {FUNNEL ? (
                 <div className="text-[15px] font-bold tabular-nums text-pink">0{k + 1}</div>
@@ -566,7 +578,7 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
       <div className="wrap">
         <Reveal>
           <h2 id="fserv-title" className="h2 m-0">Услуги и&nbsp;ориентиры по&nbsp;цене</h2>
-          <p className="lead m-0 mt-3 max-w-[54ch]">Точную стоимость назовём по&nbsp;размерам, тиражу или&nbsp;фото объекта. Работаем с&nbsp;частными заказами и&nbsp;юрлицами.</p>
+          <p className="lead m-0 mt-3 max-w-[54ch]">{PD.servicesLead || 'Точную стоимость назовём по\u00A0размерам, тиражу или\u00A0фото объекта. Работаем с\u00A0частными заказами и\u00A0юрлицами.'}</p>
         </Reveal>
         <Reveal className="mt-10 border-t border-[var(--line)]">
           {items.map((x, idx) => (
@@ -603,7 +615,8 @@ const FUNNEL_WHEN = ['Срочно (1–3 дня)', 'В течение 1–2 н�
 
 function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) => void }) {
   const options = PD.funnelOptions ?? ['Вывеска и\u00A0объёмные буквы', 'Оклейка авто или\u00A0витрины', 'Оперативная полиграфия', 'Сувениры и\u00A0брендирование одежды', 'Печати, штампы и\u00A0пломбы', 'Литые таблички и\u00A0знаки'];
-  const [ready, setReady] = useState(FUNNEL_READY[1]);
+  const readyList = PD.funnelReady ?? FUNNEL_READY;
+  const [ready, setReady] = useState(readyList[1] ?? readyList[0]);
   const [when, setWhen] = useState(FUNNEL_WHEN[1]);
   const [st, setSt] = useState<LeadState>('idle');
   const [phone, setPhone] = useState('');
@@ -654,7 +667,7 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                 <span className="mr-2 tabular-nums text-pink">02</span>Что уже есть?
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Готовность макета">
-                {FUNNEL_READY.map((opt) => (
+                {readyList.map((opt) => (
                   <button
                     key={opt}
                     type="button"
@@ -839,11 +852,11 @@ function Lead() {
         <div id="lead" className="lg:col-span-6">
           <div className={FUNNEL ? 'card-surface rounded-[16px] p-6 md:p-8' : 'rounded-[24px] bg-bg-2 p-7 md:p-10'} style={FUNNEL ? undefined : { boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
             {FUNNEL ? (
-              <h3 className="m-0 text-[24px] font-bold leading-[1.18] tracking-[-0.02em] text-tx md:text-[28px]">Есть фото объекта или&nbsp;готовый макет?</h3>
+              <h3 className="m-0 text-[24px] font-bold leading-[1.18] tracking-[-0.02em] text-tx md:text-[28px]">{PD.leadTitle || 'Есть фото объекта или\u00A0готовый макет?'}</h3>
             ) : (
               <h2 className="h2 m-0">Пришлём визуализацию на вашем фасаде</h2>
             )}
-            <p className={FUNNEL ? 'm-0 mt-3 text-[15px] leading-relaxed text-tx-2' : 'lead mt-4'}>{FUNNEL ? 'Пришлите фото или\u00A0размеры\u00A0— посчитаем стоимость и\u00A0подскажем лучший вариант материалов.' : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
+            <p className={FUNNEL ? 'm-0 mt-3 text-[15px] leading-relaxed text-tx-2' : 'lead mt-4'}>{FUNNEL ? (PD.leadSub || 'Пришлите фото или\u00A0размеры\u00A0— посчитаем стоимость и\u00A0подскажем лучший вариант материалов.') : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
             {FUNNEL && (PD.address || PD.hours) && (
               <div className="mt-5 grid gap-2 rounded-[8px] border border-[var(--line)] bg-bg-3 p-4 text-[14px] text-tx-2">
                 {PD.address && <div><span className="text-tx">Адрес:</span> {CITY}, {PD.address}</div>}
@@ -877,7 +890,7 @@ function Footer() {
       <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
         <span>
           <span className="font-bold text-tx">{BRAND}</span>
-          {FUNNEL ? `, рекламно-производственная компания и типография, ${CITY}${PD.address ? `, ${PD.address}` : ''}` : ` · ${REK ? 'наружная реклама и вывески' : 'вывески и неон'} · ${CITY}`}
+          {FUNNEL ? `, ${PD.footerDesc || 'рекламно-производственная компания и типография'}, ${CITY}${PD.address ? `, ${PD.address}` : ''}` : ` · ${REK ? 'наружная реклама и вывески' : 'вывески и неон'} · ${CITY}`}
         </span>
         <a href={TEL} className="ui-dim ui-focus tabular-nums text-tx no-underline">{PHONE}</a>
       </div>
@@ -890,7 +903,7 @@ export default function App() {
   const [topic, setTopic] = useState(PD.funnelOptions?.[0] ?? 'Вывеска / объёмные буквы');
   const [zoomItem, setZoomItem] = useState<PitchPortfolioItem | null>(null);
   useEffect(() => {
-    if (!ref.current) document.title = REK ? `${BRAND} — наружная реклама, вывески и печать` : `${BRAND} — вывески, неон и объёмные буквы`;
+    if (!ref.current) document.title = PD.pageTitle || (REK ? `${BRAND} — наружная реклама, вывески и печать` : `${BRAND} — вывески, неон и объёмные буквы`);
     ref.current = true;
   }, []);
   return (
