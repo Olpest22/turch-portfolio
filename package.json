@@ -20,7 +20,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^14.13.0",
     "gsap": "^3.15.1",
-    "motion": "^14.13.0",
+    "motion": "^14.14.0",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { DemoBadge, fakeSubmit, formatPhone, rub, type LeadState } from '@/shared/DemoBadge';
 import { brandOr, cityOr, EMBED, imgOr, param, phoneOr, PITCH, telOf } from '@/shared/brand';
 import { PitchLogo } from '@/shared/PitchLogo';
 import { BASE } from '@/lib/base';
+import { ScrollHairline, ThermalWindowCard } from './ThermalOverdrive';
 
 type PitchBadge = string | { val: string; sub: string };
 type PitchPortfolioItem = { img: string; t: string; sub: string; p: string; tag?: string };
@@ -11,6 +13,7 @@ type VyveskiPitchData = {
   variant?: string;
   mode?: 'funnel';
   theme?: 'light' | 'dark';
+  overdrive?: 'thermal';
   kicker?: string;
   h1?: string;
   lead?: string;
@@ -48,6 +51,7 @@ const PD = (PITCH?.data ?? {}) as VyveskiPitchData;
 const REK = param('v') === 'reklama' || PD.variant === 'reklama';
 const FUNNEL = PD.mode === 'funnel';
 const LIGHT = PD.theme === 'light';
+const OVERDRIVE = PD.overdrive === 'thermal';
 if (typeof document !== 'undefined') {
   if (REK) document.documentElement.dataset.variant = 'reklama';
   if (FUNNEL) document.documentElement.dataset.mode = 'funnel';
@@ -229,11 +233,13 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
         <div className="wrap relative z-10 grid gap-8 py-12 md:py-16 lg:grid-cols-12 lg:items-stretch lg:gap-10 lg:py-20">
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
-              <div className="inline-flex items-start gap-2.5 text-[14px] font-semibold text-pink">
-                <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-[2px] bg-pink" />
-                <span>{PD.kicker || `Рекламно-производственная компания, ${CITY}`}</span>
-              </div>
-              <h1 className="h1 h1-optical m-0 mt-5 max-w-[18ch] text-left">{PD.h1 || 'Наружная реклама, вывески и\u00A0полиграфия'}</h1>
+              {!OVERDRIVE && (
+                <div className="inline-flex items-start gap-2.5 text-[14px] font-semibold text-pink">
+                  <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-[2px] bg-pink" />
+                  <span>{PD.kicker || `Рекламно-производственная компания, ${CITY}`}</span>
+                </div>
+              )}
+              <h1 className={`h1 h1-optical m-0 ${OVERDRIVE ? '' : 'mt-5'} max-w-[18ch] text-left`}>{PD.h1 || 'Наружная реклама, вывески и\u00A0полиграфия'}</h1>
               <p className="lead m-0 mt-5 max-w-[48ch] text-left">{PD.lead || 'Объёмные буквы, световые короба, брендирование авто и\u00A0витрин, оперативная полиграфия и\u00A0сувениры. Собственное производство и\u00A0монтаж.'}</p>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -248,20 +254,29 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
             </div>
           </div>
           <div className="lg:col-span-5">
-            <figure className="card-surface tile m-0 flex h-full flex-col overflow-hidden rounded-[16px]">
-              <button
-                type="button"
-                onClick={() => onZoom?.(heroItem)}
-                className="group relative block min-h-[240px] w-full flex-1 cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left"
-                aria-label={`Увеличить фото: ${heroItem.t}`}
-              >
-                <img src={IMG(PD.heroImg || 'wall')} alt={heroItem.t} className="h-full w-full object-cover" />
-              </button>
-              <figcaption className="flex items-center justify-between gap-4 border-t border-[var(--line)] px-4 py-3 text-[13px] text-tx-2">
-                <span className="truncate font-medium text-tx">{PD.heroCaption || `Реализованный проект, ${CITY}`}</span>
-                <span className="shrink-0 font-semibold tabular-nums text-tx-3">01 / 06</span>
-              </figcaption>
-            </figure>
+            {OVERDRIVE ? (
+              <ThermalWindowCard
+                src={IMG(PD.heroImg || 'wall')}
+                alt={heroItem.t}
+                caption={heroItem.t}
+                onZoom={() => onZoom?.(heroItem)}
+              />
+            ) : (
+              <figure className="card-surface tile m-0 flex h-full flex-col overflow-hidden rounded-[16px]">
+                <button
+                  type="button"
+                  onClick={() => onZoom?.(heroItem)}
+                  className="group relative block min-h-[240px] w-full flex-1 cursor-zoom-in overflow-hidden border-0 bg-bg-3 p-0 text-left"
+                  aria-label={`Увеличить фото: ${heroItem.t}`}
+                >
+                  <img src={IMG(PD.heroImg || 'wall')} alt={heroItem.t} className="h-full w-full object-cover" />
+                </button>
+                <figcaption className="flex items-center justify-between gap-4 border-t border-[var(--line)] px-4 py-3 text-[13px] text-tx-2">
+                  <span className="truncate font-medium text-tx">{PD.heroCaption || `Реализованный проект, ${CITY}`}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-tx-3">01 / 06</span>
+                </figcaption>
+              </figure>
+            )}
           </div>
         </div>
         <div className="relative z-10 border-t border-[var(--line)] bg-bg-2">
@@ -647,19 +662,36 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                 <span className="mr-2 tabular-nums text-pink">01</span>Что нужно сделать?
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Тип задачи">
-                {options.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    role="radio"
-                    aria-checked={topic === opt}
-                    onClick={() => setTopic(opt)}
-                    className="ui-press ui-focus min-h-[44px] cursor-pointer rounded-[8px] border px-4 py-2.5 text-left text-[14px] font-medium transition-colors"
-                    style={topic === opt ? { background: 'var(--pink)', color: LIGHT ? '#ffffff' : '#071120', borderColor: 'var(--pink)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
-                  >
-                    {opt}
-                  </button>
-                ))}
+                {options.map((opt) => {
+                  const active = topic === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setTopic(opt)}
+                      className="ui-press ui-focus relative min-h-[44px] cursor-pointer overflow-hidden rounded-[8px] border px-4 py-2.5 text-left text-[14px] font-medium transition-colors"
+                      style={
+                        OVERDRIVE
+                          ? { background: 'var(--bg-3)', color: active ? '#ffffff' : 'var(--tx-2)', borderColor: active ? 'var(--pink)' : 'var(--line)' }
+                          : active
+                            ? { background: 'var(--pink)', color: LIGHT ? '#ffffff' : '#071120', borderColor: 'var(--pink)' }
+                            : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }
+                      }
+                    >
+                      {OVERDRIVE && active && (
+                        <motion.span
+                          layoutId="overdrive-topic-pill"
+                          aria-hidden="true"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 bg-pink"
+                        />
+                      )}
+                      <span className="relative z-10">{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div>
@@ -667,19 +699,36 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                 <span className="mr-2 tabular-nums text-pink">02</span>Что уже есть?
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Готовность макета">
-                {readyList.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    role="radio"
-                    aria-checked={ready === opt}
-                    onClick={() => setReady(opt)}
-                    className="ui-press ui-focus min-h-[44px] cursor-pointer rounded-[8px] border px-3 py-2.5 text-center text-[14px] font-medium transition-colors"
-                    style={ready === opt ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
-                  >
-                    {opt}
-                  </button>
-                ))}
+                {readyList.map((opt) => {
+                  const active = ready === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setReady(opt)}
+                      className="ui-press ui-focus relative min-h-[44px] cursor-pointer overflow-hidden rounded-[8px] border px-3 py-2.5 text-center text-[14px] font-medium transition-colors"
+                      style={
+                        OVERDRIVE
+                          ? { background: 'var(--bg-3)', color: active ? '#ffffff' : 'var(--tx-2)', borderColor: active ? 'var(--tx)' : 'var(--line)' }
+                          : active
+                            ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' }
+                            : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }
+                      }
+                    >
+                      {OVERDRIVE && active && (
+                        <motion.span
+                          layoutId="overdrive-ready-pill"
+                          aria-hidden="true"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 bg-tx"
+                        />
+                      )}
+                      <span className="relative z-10">{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div>
@@ -687,19 +736,36 @@ function LeadFunnel({ topic, setTopic }: { topic: string; setTopic: (v: string) 
                 <span className="mr-2 tabular-nums text-pink">03</span>Когда нужно?
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Сроки">
-                {FUNNEL_WHEN.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    role="radio"
-                    aria-checked={when === opt}
-                    onClick={() => setWhen(opt)}
-                    className="ui-press ui-focus min-h-[44px] cursor-pointer rounded-[8px] border px-3 py-2.5 text-center text-[14px] font-medium transition-colors"
-                    style={when === opt ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' } : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }}
-                  >
-                    {opt}
-                  </button>
-                ))}
+                {FUNNEL_WHEN.map((opt) => {
+                  const active = when === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setWhen(opt)}
+                      className="ui-press ui-focus relative min-h-[44px] cursor-pointer overflow-hidden rounded-[8px] border px-3 py-2.5 text-center text-[14px] font-medium transition-colors"
+                      style={
+                        OVERDRIVE
+                          ? { background: 'var(--bg-3)', color: active ? '#ffffff' : 'var(--tx-2)', borderColor: active ? 'var(--tx)' : 'var(--line)' }
+                          : active
+                            ? { background: 'var(--tx)', color: LIGHT ? '#ffffff' : 'var(--bg)', borderColor: 'var(--tx)' }
+                            : { background: 'var(--bg-3)', color: 'var(--tx-2)', borderColor: 'var(--line)' }
+                      }
+                    >
+                      {OVERDRIVE && active && (
+                        <motion.span
+                          layoutId="overdrive-when-pill"
+                          aria-hidden="true"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 bg-tx"
+                        />
+                      )}
+                      <span className="relative z-10">{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -741,52 +807,65 @@ function Lightbox({ item, onClose, onPick }: { item: PitchPortfolioItem | null; 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [item, onClose]);
-  if (!item) return null;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.t}
-      onClick={onClose}
-    >
-      <div
-        className="lb-panel w-full max-w-[920px] overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2 text-tx"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="max-h-[70vh] overflow-hidden bg-bg-3">
-          <img src={IMG(item.img)} alt={item.t} className="block max-h-[70vh] w-full object-contain" />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] p-5">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h3 className="m-0 text-[19px] font-bold">{item.t}</h3>
-              <span className="text-[15px] font-bold tabular-nums text-pink">{item.p}</span>
+    <AnimatePresence>
+      {item && (
+        <motion.div
+          key="lb-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={item.t}
+          onClick={onClose}
+        >
+          <motion.div
+            key="lb-panel"
+            initial={{ opacity: 0, scale: 0.94, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={OVERDRIVE ? { type: 'spring', stiffness: 360, damping: 28 } : { duration: 0.2 }}
+            className="w-full max-w-[920px] overflow-hidden rounded-[16px] border border-[var(--line)] bg-bg-2 text-tx"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="max-h-[70vh] overflow-hidden bg-bg-3">
+              <img src={IMG(item.img)} alt={item.t} className="block max-h-[70vh] w-full object-contain" />
             </div>
-            <p className="mb-0 mt-1 text-[14px] text-tx-2">{item.sub}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href="#funnel"
-              onClick={() => { if (item.tag) onPick(item.tag); onClose(); }}
-              className="btn btn-a link-arrow ui-press ui-focus"
-              style={{ height: 42, padding: '0 18px', fontSize: 14 }}
-            >
-              Рассчитать похожее
-              <IconArrow />
-            </a>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn-b ui-press ui-focus"
-              style={{ height: 42, padding: '0 16px', fontSize: 14 }}
-            >
-              Закрыть
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] p-5">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <h3 className="m-0 text-[19px] font-bold">{item.t}</h3>
+                  <span className="text-[15px] font-bold tabular-nums text-pink">{item.p}</span>
+                </div>
+                <p className="mb-0 mt-1 text-[14px] text-tx-2">{item.sub}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href="#funnel"
+                  onClick={() => { if (item.tag) onPick(item.tag); onClose(); }}
+                  className="btn btn-a link-arrow ui-press ui-focus"
+                  style={{ height: 42, padding: '0 18px', fontSize: 14 }}
+                >
+                  Рассчитать похожее
+                  <IconArrow />
+                </a>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="btn btn-b ui-press ui-focus"
+                  style={{ height: 42, padding: '0 16px', fontSize: 14 }}
+                >
+                  Закрыть
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -907,7 +986,8 @@ export default function App() {
     ref.current = true;
   }, []);
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      {OVERDRIVE && <ScrollHairline />}
       <Hero onZoom={setZoomItem} />
       <main>
         {FUNNEL ? (
@@ -930,6 +1010,6 @@ export default function App() {
       <Lightbox item={zoomItem} onClose={() => setZoomItem(null)} onPick={setTopic} />
       <MobileStickyBar />
       {!EMBED && <DemoBadge tone={LIGHT ? 'light' : 'dark'} />}
-    </>
+    </MotionConfig>
   );
 }
