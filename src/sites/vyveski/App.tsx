@@ -561,12 +561,10 @@ function FunnelPortfolio({ onPick, onZoom }: { onPick: (tag: string) => void; on
                   <img src={IMG(x.img)} alt={x.t} loading="lazy" className="h-full w-full object-cover" />
                 </button>
                 <div className="flex flex-1 flex-col gap-2.5 p-6">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="m-0 text-[20px] font-bold text-tx">{x.t}</h3>
-                    <span className="text-[15px] font-bold tabular-nums text-pink">{x.p}</span>
-                  </div>
-                  <p className="m-0 text-[15px] text-tx-2">{x.sub}</p>
-                  <div className="mt-auto pt-3">
+                  <h3 className="m-0 text-[20px] font-bold leading-[1.22] text-tx">{x.t}</h3>
+                  <p className="m-0 text-[15px] leading-relaxed text-tx-2">{x.sub}</p>
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+                    <span className="text-[15px] font-bold tabular-nums text-tx">{x.p}</span>
                     <a
                       href="#funnel"
                       onClick={() => x.tag && onPick(x.tag)}
@@ -597,9 +595,11 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
         </Reveal>
         <Reveal className="mt-10 border-t border-[var(--line)]">
           {items.map((x, idx) => (
-            <div
+            <a
               key={x.t}
-              className="grid items-baseline gap-3 border-b border-[var(--line)] py-6 md:grid-cols-12 md:gap-6"
+              href="#funnel"
+              onClick={() => onPick(x.tag ?? x.t)}
+              className="service-row link-arrow ui-focus -mx-3 grid items-baseline gap-3 rounded-[10px] border-b border-[var(--line)] px-3 py-6 text-inherit no-underline md:grid-cols-12 md:gap-6"
             >
               <div className="text-[14px] font-semibold tabular-nums text-tx-3 md:col-span-1">0{idx + 1}</div>
               <div className="md:col-span-4">
@@ -608,16 +608,12 @@ function FunnelServices({ onPick }: { onPick: (tag: string) => void }) {
               <p className="m-0 text-[15px] text-tx-2 md:col-span-4">{x.d}</p>
               <div className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
                 <span className="text-[16px] font-bold tabular-nums text-tx">{x.p}</span>
-                <a
-                  href="#funnel"
-                  onClick={() => onPick(x.tag ?? x.t)}
-                  className="link-arrow ui-dim ui-focus inline-flex items-center gap-1 text-[14px] font-semibold text-pink no-underline hover:underline"
-                >
+                <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-pink">
                   Расчёт
                   <IconArrow />
-                </a>
+                </span>
               </div>
-            </div>
+            </a>
           ))}
         </Reveal>
       </div>
@@ -929,31 +925,34 @@ function Lead() {
           </div>
         </div>
         <div id="lead" className="lg:col-span-6">
-          <div className={FUNNEL ? 'card-surface rounded-[16px] p-6 md:p-8' : 'rounded-[24px] bg-bg-2 p-7 md:p-10'} style={FUNNEL ? undefined : { boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}>
+          <div
+            className={FUNNEL ? (LIGHT ? 'lead-card-dark rounded-[16px] p-6 md:p-8' : 'card-surface rounded-[16px] p-6 md:p-8') : 'rounded-[24px] bg-bg-2 p-7 md:p-10'}
+            style={FUNNEL ? undefined : { boxShadow: 'inset 0 0 0 1px var(--line), 0 0 80px -30px color-mix(in srgb, var(--pink) 42%, transparent)' }}
+          >
             {FUNNEL ? (
-              <h3 className="m-0 text-[24px] font-bold leading-[1.18] tracking-[-0.02em] text-tx md:text-[28px]">{PD.leadTitle || 'Есть фото объекта или\u00A0готовый макет?'}</h3>
+              <h3 className={`m-0 text-[24px] font-bold leading-[1.18] tracking-[-0.02em] md:text-[28px] ${LIGHT ? 'text-white' : 'text-tx'}`}>{PD.leadTitle || 'Есть фото объекта или\u00A0готовый макет?'}</h3>
             ) : (
               <h2 className="h2 m-0">Пришлём визуализацию на вашем фасаде</h2>
             )}
-            <p className={FUNNEL ? 'm-0 mt-3 text-[15px] leading-relaxed text-tx-2' : 'lead mt-4'}>{FUNNEL ? (PD.leadSub || 'Пришлите фото или\u00A0размеры\u00A0— посчитаем стоимость и\u00A0подскажем лучший вариант материалов.') : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
+            <p className={FUNNEL ? `m-0 mt-3 text-[15px] leading-relaxed ${LIGHT ? 'text-white/80' : 'text-tx-2'}` : 'lead mt-4'}>{FUNNEL ? (PD.leadSub || 'Пришлите фото или\u00A0размеры\u00A0— посчитаем стоимость и\u00A0подскажем лучший вариант материалов.') : 'Оставьте телефон — попросим фото фасада и через день покажем, как будет выглядеть вывеска.'}</p>
             {FUNNEL && (PD.address || PD.hours) && (
-              <div className="mt-5 grid gap-2 rounded-[8px] border border-[var(--line)] bg-bg-3 p-4 text-[14px] text-tx-2">
-                {PD.address && <div><span className="text-tx">Адрес:</span> {CITY}, {PD.address}</div>}
-                {PD.hours && <div><span className="text-tx">Режим работы:</span> {PD.hours}</div>}
-                <div><span className="text-tx">Телефон и WhatsApp:</span> <a href={TEL} className="tabular-nums text-pink no-underline">{PHONE}</a></div>
+              <div className={`mt-5 grid gap-2 rounded-[10px] p-4 text-[14px] ${LIGHT ? 'border border-white/15 bg-white/[0.08] text-white/80' : 'border border-[var(--line)] bg-bg-3 text-tx-2'}`}>
+                {PD.address && <div><span className={LIGHT ? 'font-medium text-white' : 'text-tx'}>Адрес:</span> {CITY}, {PD.address}</div>}
+                {PD.hours && <div><span className={LIGHT ? 'font-medium text-white' : 'text-tx'}>Режим работы:</span> {PD.hours}</div>}
+                <div><span className={LIGHT ? 'font-medium text-white' : 'text-tx'}>Телефон и WhatsApp:</span> <a href={TEL} className={`tabular-nums no-underline hover:underline ${LIGHT ? 'font-semibold text-white' : 'text-pink'}`}>{PHONE}</a></div>
               </div>
             )}
             {st === 'done' ? (
-              <div className="mt-8 rounded-[16px] border border-pink p-6" role="status">
+              <div className={`mt-8 rounded-[16px] border p-6 ${FUNNEL && LIGHT ? 'border-white/25 bg-white/10 text-white' : 'border-pink'}`} role="status">
                 <div className="text-[20px] font-bold">Заявка принята</div>
-                <p className="mb-0 mt-2 text-tx-2">Это демо-сайт студии TURCH: заявка никуда не отправилась. На вашем сайте она придёт в мессенджер.</p>
+                <p className={`mb-0 mt-2 ${FUNNEL && LIGHT ? 'text-white/80' : 'text-tx-2'}`}>Это демо-сайт студии TURCH: заявка никуда не отправилась. На вашем сайте она придёт в мессенджер.</p>
               </div>
             ) : (
               <form onSubmit={submit} noValidate className="mt-8 grid gap-3">
                 <label htmlFor="vp" className="sr-only">Телефон</label>
-                <input id="vp" className="field" inputMode="tel" autoComplete="tel" placeholder="+7 (___) ___-__-__" value={phone} aria-invalid={st === 'error'} aria-describedby={st === 'error' ? 'vp-e' : undefined} onChange={(e) => { setPhone(formatPhone(e.target.value)); if (st === 'error') setSt('idle'); }} />
-                {st === 'error' && <p id="vp-e" className="m-0 text-[14px] text-[#ff8a8a]">Нужно 10 цифр после +7.</p>}
-                <button type="submit" className="btn btn-a ui-press ui-focus w-full" aria-busy={st === 'pending'}>{st === 'pending' ? 'Отправляем…' : FUNNEL ? 'Запросить расчёт' : 'Получить визуализацию'}</button>
+                <input id="vp" className={`field ${FUNNEL && LIGHT ? 'lead-field-light' : ''}`} inputMode="tel" autoComplete="tel" placeholder="+7 (___) ___-__-__" value={phone} aria-invalid={st === 'error'} aria-describedby={st === 'error' ? 'vp-e' : undefined} onChange={(e) => { setPhone(formatPhone(e.target.value)); if (st === 'error') setSt('idle'); }} />
+                {st === 'error' && <p id="vp-e" className="m-0 text-[14px] text-[#ffb4b4]">Нужно 10 цифр после +7.</p>}
+                <button type="submit" className={`btn ui-press ui-focus w-full ${FUNNEL && LIGHT ? 'lead-btn-light' : 'btn-a'}`} aria-busy={st === 'pending'}>{st === 'pending' ? 'Отправляем…' : FUNNEL ? 'Запросить расчёт' : 'Получить визуализацию'}</button>
               </form>
             )}
           </div>
