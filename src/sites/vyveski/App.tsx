@@ -231,7 +231,7 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
         <div aria-hidden="true" className="grain pointer-events-none absolute inset-0" />
         <Header />
         <div className="wrap relative z-10 grid gap-8 py-12 md:py-16 lg:grid-cols-12 lg:items-stretch lg:gap-10 lg:py-20">
-          <div className="flex flex-col justify-between lg:col-span-7">
+          <div className="flex min-w-0 flex-col justify-between lg:col-span-7">
             <div>
               {!OVERDRIVE && (
                 <div className="inline-flex items-start gap-2.5 text-[14px] font-semibold text-pink">
@@ -253,7 +253,7 @@ function Hero({ onZoom }: { onZoom?: (item: PitchPortfolioItem) => void }) {
               </a>
             </div>
           </div>
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             {OVERDRIVE ? (
               <ThermalWindowCard
                 src={IMG(PD.heroImg || 'wall')}
