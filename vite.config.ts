@@ -55,6 +55,7 @@ export default defineConfig({
         kuhni: r('./kuhni/index.html'),
         tipografiya: r('./tipografiya/index.html'),
         fotostudiya: r('./fotostudiya/index.html'),
+        zhar: r('./zhar/index.html'),
       },
     },
   },

@@ -1,5 +1,5 @@
 /** Niches the portfolio supports in personalised links (?n=…), shared by the home page, /link/ and /leads/. */
-export type Demo = 'remont' | 'potolki' | 'mebel' | 'kuhni' | 'vyveski' | 'kuzov' | 'tipografiya' | 'fotostudiya';
+export type Demo = 'remont' | 'potolki' | 'mebel' | 'kuhni' | 'vyveski' | 'kuzov' | 'tipografiya' | 'fotostudiya' | 'zhar';
 
 export const NICHES: Record<string, { label: string; demo: Demo; hook: string; /** the demo's alternate copy, passed as ?v= */ variant?: string }> = {
   remont: { label: 'Ремонт квартир', demo: 'remont', hook: 'Там калькулятор сметы: клиент сам считает стоимость ремонта и оставляет заявку.' },
@@ -13,4 +13,5 @@ export const NICHES: Record<string, { label: string; demo: Demo; hook: string; /
   foto: { label: 'Фотостудия', demo: 'fotostudiya', hook: 'Там онлайн-бронирование: клиент выбирает зал, день и часы, видит свободное время и цену и сразу бронирует, без переписки.' },
   detailing: { label: 'Детейлинг', demo: 'kuzov', variant: 'detailing', hook: 'Там схема машины: клиент отмечает детали, выбирает плёнку, керамику или полировку и сразу видит цену.' },
   kuzov: { label: 'Кузовной ремонт авто', demo: 'kuzov', hook: 'Там схема машины: клиент нажимает на повреждённую деталь и видит цену, может прислать фото.' },
+  zhar: { label: 'Стритфуд / доставка еды', demo: 'zhar', hook: 'Авторский промо-сайт с парящей графикой, физикой скролла, конструктором заказа и корзиной.' },
 };
