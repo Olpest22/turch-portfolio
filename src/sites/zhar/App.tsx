@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { AnimatePresence, MotionConfig, motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { DemoBadge } from '@/shared/DemoBadge';
 import { BASE } from '@/lib/base';
 import { brandOr, cityOr, EMBED } from '@/shared/brand';
@@ -9,6 +9,33 @@ const CITY = cityOr('Владивосток');
 const IMG = (name: string) => `${BASE}img/zhar/${name}`;
 
 const formatPrice = (n: number) => `${n.toLocaleString('ru-RU')}\u00A0₽`;
+
+/* ───────────── Subtle weighty mouse sway (desktop pointer only; layered between scroll & CSS float) ───────────── */
+function useMouseSway(maxX = 8, maxY = 6, maxDeg = 1.5) {
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const cfg = { stiffness: 85, damping: 24, mass: 0.9 };
+  const sx = useSpring(rx, cfg);
+  const sy = useSpring(ry, cfg);
+  const x = useTransform(sx, (v) => v * maxX);
+  const y = useTransform(sy, (v) => v * maxY);
+  const rot = useTransform(sx, (v) => v * maxDeg);
+  const invX = useTransform(sx, (v) => v * -maxX * 0.75);
+  const invY = useTransform(sy, (v) => v * -maxY * 0.75);
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    rx.set(((e.clientX - r.left) / r.width - 0.5) * 2);
+    ry.set(((e.clientY - r.top) / r.height - 0.5) * 2);
+  };
+  const onPointerLeave = () => {
+    rx.set(0);
+    ry.set(0);
+  };
+
+  return { onPointerMove, onPointerLeave, x, y, rot, invX, invY };
+}
 
 /* ───────────── Crisp uniform-stroke SVG icons (no raw Unicode arrows or emoji) ───────────── */
 function IconFlame({ className = 'w-4 h-4' }: { className?: string }) {
@@ -57,28 +84,36 @@ const CALLOUTS = [
     title: 'Мясо с живого угля — 180 г',
     desc: 'Маринад 12 ч в копчёной паприке и зире, жарка на берёзовых углях.',
     range: [0.36, 0.50] as [number, number],
-    desktopPos: 'lg:left-8 lg:top-[22%] xl:left-14',
+    desktopPos: 'lg:left-2 lg:top-[16%] xl:left-4',
+    line: 'M 278 190 L 368 190 L 456 346',
+    dot: { cx: 456, cy: 346 },
   },
   {
     id: 'lavash',
     title: 'Крафтовый лаваш — 240°C',
     desc: 'Классический, сырный с чеддером или угольный. Ровный хруст с гриля.',
     range: [0.48, 0.62] as [number, number],
-    desktopPos: 'lg:right-8 lg:top-[24%] xl:right-14',
+    desktopPos: 'lg:right-2 lg:top-[16%] xl:right-4',
+    line: 'M 962 190 L 858 190 L 762 288',
+    dot: { cx: 762, cy: 288 },
   },
   {
     id: 'sauce',
     title: 'Два авторских соуса',
     desc: 'Греческий йогурт с чесноком и печёный чили — полностью без майонеза.',
     range: [0.60, 0.74] as [number, number],
-    desktopPos: 'lg:left-8 lg:bottom-[14%] xl:left-14',
+    desktopPos: 'lg:left-2 lg:bottom-[14%] xl:left-4',
+    line: 'M 278 585 L 386 585 L 486 462',
+    dot: { cx: 486, cy: 462 },
   },
   {
     id: 'veg',
     title: 'Свежая резка каждые 2 ч',
     desc: 'Томаты, хрустящий айсберг, красный лук и свежий базилик.',
     range: [0.72, 0.86] as [number, number],
-    desktopPos: 'lg:right-8 lg:bottom-[14%] xl:right-14',
+    desktopPos: 'lg:right-2 lg:bottom-[14%] xl:right-4',
+    line: 'M 962 585 L 705 585 L 584 448',
+    dot: { cx: 584, cy: 448 },
   },
 ] as const;
 
@@ -187,7 +222,7 @@ function Header({ count, total, onOpenCart }: { count: number; total: number; on
   );
 }
 
-/* ───────────── Scroll-driven Callout Card ───────────── */
+/* ───────────── Scroll-driven Callout Card & Pointer Line ───────────── */
 function ScrollCallout({
   item,
   progress,
@@ -201,11 +236,52 @@ function ScrollCallout({
   return (
     <motion.div
       style={{ opacity, y }}
-      className={`zhar-card bg-bg-2/95 p-3.5 backdrop-blur-sm sm:p-4 lg:absolute lg:z-30 lg:w-[270px] ${item.desktopPos}`}
+      className={`zhar-card bg-bg-2/95 p-3.5 backdrop-blur-sm sm:p-4 lg:absolute lg:z-30 lg:w-[260px] ${item.desktopPos}`}
     >
       <div className="text-[14px] font-bold leading-snug text-tx">{item.title}</div>
       <p className="m-0 mt-1 text-[12px] leading-relaxed text-tx-2 sm:text-[13px]">{item.desc}</p>
     </motion.div>
+  );
+}
+
+function CalloutPointerLine({
+  item,
+  progress,
+}: {
+  item: (typeof CALLOUTS)[number];
+  progress: MotionValue<number>;
+}) {
+  const [start, end] = item.range;
+  const pathLength = useTransform(progress, [start, end], [0, 1]);
+  const dotOpacity = useTransform(progress, [end - 0.04, end], [0, 1]);
+  return (
+    <g>
+      <motion.path
+        d={item.line}
+        fill="none"
+        stroke="rgba(247, 248, 250, 0.42)"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ pathLength }}
+      />
+      <motion.circle
+        cx={item.dot.cx}
+        cy={item.dot.cy}
+        r="7"
+        fill="rgba(255, 69, 24, 0.28)"
+        style={{ opacity: dotOpacity }}
+      />
+      <motion.circle
+        cx={item.dot.cx}
+        cy={item.dot.cy}
+        r="3.2"
+        fill="#ff4518"
+        stroke="#f7f8fa"
+        strokeWidth="1"
+        style={{ opacity: dotOpacity }}
+      />
+    </g>
   );
 }
 
@@ -214,6 +290,7 @@ function HeroScrollStage() {
   const stageRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: stageRef, offset: ['start start', 'end end'] });
   const p = useSpring(scrollYProgress, { stiffness: 180, damping: 30, restDelta: 0.001 });
+  const sway = useMouseSway(9, 6, 1.5);
 
   /* Layer 1: Giant background brand word */
   const wordScale = useTransform(p, [0, 0.55], [1, 1.18]);
@@ -221,11 +298,11 @@ function HeroScrollStage() {
   const wordOpacity = useTransform(p, [0, 0.55], [0.14, 0.03]);
 
   /* Layer 2: Center hero shawarma — undisputed focal object */
-  const heroRotate = useTransform(p, [0, 0.5, 1], [-8, 6, 12]);
-  const heroScale = useTransform(p, [0, 0.5, 1], [1, 1.08, 0.96]);
-  const heroY = useTransform(p, [0, 0.5, 1], [0, -18, -34]);
+  const heroRotate = useTransform(p, [0, 0.5, 1], [-8, 4, 8]);
+  const heroScale = useTransform(p, [0, 0.45, 1], [1, 0.92, 0.88]);
+  const heroY = useTransform(p, [0, 0.5, 1], [0, -14, -22]);
 
-  /* Layer 3: Orbiting cutout ingredients (scroll-only expansion + inner desynced idle float) */
+  /* Layer 3: Orbiting cutout ingredients */
   const basilX = useTransform(p, [0, 1], [0, -76]);
   const basilY = useTransform(p, [0, 1], [0, -56]);
   const basilRotate = useTransform(p, [0, 1], [-14, 32]);
@@ -242,7 +319,7 @@ function HeroScrollStage() {
   const chili2Y = useTransform(p, [0, 1], [0, 52]);
   const chili2Rotate = useTransform(p, [0, 1], [-24, 18]);
 
-  /* Layer 4A: Bottom hero caption bar fades out smoothly as deconstruction starts */
+  /* Layer 4A: Bottom hero caption bar */
   const captionOpacity = useTransform(p, [0, 0.30, 0.42], [1, 1, 0]);
   const captionY = useTransform(p, [0, 0.42], [0, 36]);
 
@@ -250,7 +327,13 @@ function HeroScrollStage() {
   const calloutGroupOpacity = useTransform(p, [0.34, 0.40], [0, 1]);
 
   return (
-    <section ref={stageRef} className="relative h-[230vh] bg-bg" aria-label="Главный экран и состав">
+    <section
+      ref={stageRef}
+      onPointerMove={sway.onPointerMove}
+      onPointerLeave={sway.onPointerLeave}
+      className="relative h-[230vh] bg-bg"
+      aria-label="Главный экран и состав"
+    >
       <div id="anatomy" aria-hidden="true" className="pointer-events-none absolute left-0 top-[48%] h-px w-px" />
 
       <div className="sticky top-0 flex h-svh min-h-[640px] w-full flex-col justify-between overflow-hidden pt-[68px]">
@@ -273,7 +356,9 @@ function HeroScrollStage() {
             style={{ x: basil2X, y: basil2Y, rotate: basil2Rotate }}
             className="pointer-events-none absolute right-[8%] top-[14%] z-10 w-[56px] opacity-85 sm:right-[14%] sm:w-[76px] lg:right-[22%]"
           >
-            <img src={IMG('basil.webp')} alt="" className="png-ingredient float-c block h-auto w-full" />
+            <motion.div style={{ x: sway.invX, y: sway.invY }}>
+              <img src={IMG('basil.webp')} alt="" className="png-ingredient float-c block h-auto w-full" />
+            </motion.div>
           </motion.div>
 
           {/* Layer 3b: Back accent chili (bottom-left) */}
@@ -282,19 +367,23 @@ function HeroScrollStage() {
             style={{ x: chili2X, y: chili2Y, rotate: chili2Rotate }}
             className="pointer-events-none absolute bottom-[12%] left-[7%] z-10 w-[54px] opacity-85 sm:left-[14%] sm:w-[72px] lg:left-[22%]"
           >
-            <img src={IMG('chili.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+            <motion.div style={{ x: sway.invX, y: sway.invY }}>
+              <img src={IMG('chili.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+            </motion.div>
           </motion.div>
 
-          {/* Layer 2: Hero Main Shawarma Cutout — undisputed #1 in the frame */}
+          {/* Layer 2: Hero Main Shawarma Cutout — scroll + gentle mouse sway + inner CSS float */}
           <motion.div
             style={{ rotate: heroRotate, scale: heroScale, y: heroY }}
             className="relative z-20 w-[88vw] max-w-[350px] sm:max-w-[480px] lg:max-w-[620px]"
           >
-            <img
-              src={IMG('hero.webp')}
-              alt="Крафтовая шаурма на живых углях"
-              className="png-float float-main block h-auto w-full"
-            />
+            <motion.div style={{ x: sway.x, y: sway.y, rotate: sway.rot }}>
+              <img
+                src={IMG('hero.webp')}
+                alt="Крафтовая шаурма на живых углях"
+                className="png-float float-main block h-auto w-full"
+              />
+            </motion.div>
           </motion.div>
 
           {/* Layer 3c: Foreground Basil (top-left) */}
@@ -303,7 +392,9 @@ function HeroScrollStage() {
             style={{ x: basilX, y: basilY, rotate: basilRotate }}
             className="pointer-events-none absolute left-[6%] top-[10%] z-30 w-[76px] sm:left-[12%] sm:w-[108px] lg:left-[19%]"
           >
-            <img src={IMG('basil.webp')} alt="" className="png-ingredient float-a block h-auto w-full" />
+            <motion.div style={{ x: sway.invX, y: sway.invY }}>
+              <img src={IMG('basil.webp')} alt="" className="png-ingredient float-a block h-auto w-full" />
+            </motion.div>
           </motion.div>
 
           {/* Layer 3d: Foreground Red Chili (bottom-right) */}
@@ -312,12 +403,24 @@ function HeroScrollStage() {
             style={{ x: chiliX, y: chiliY, rotate: chiliRotate }}
             className="pointer-events-none absolute bottom-[6%] right-[5%] z-30 w-[82px] sm:right-[11%] sm:w-[116px] lg:right-[18%]"
           >
-            <img src={IMG('chili.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+            <motion.div style={{ x: sway.invX, y: sway.invY }}>
+              <img src={IMG('chili.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+            </motion.div>
           </motion.div>
 
-          {/* Layer 4B (Desktop): 4 corners around the centered wrap */}
+          {/* Layer 4B (Desktop): Thin scroll-drawn SVG pointer lines + 4 corner callout cards */}
           <div className="pointer-events-none absolute inset-0 hidden lg:block">
             <div className="wrap relative h-full">
+              <svg
+                viewBox="0 0 1240 760"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[25] h-full w-full"
+              >
+                {CALLOUTS.map((item) => (
+                  <CalloutPointerLine key={item.id} item={item} progress={p} />
+                ))}
+              </svg>
               {CALLOUTS.map((item) => (
                 <ScrollCallout key={item.id} item={item} progress={p} />
               ))}
@@ -455,12 +558,12 @@ function MenuSection({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }
   );
 }
 
-/* ───────────── Scene 3: Object-First HUD Builder ───────────── */
+/* ───────────── Scene 3: Object-First HUD Builder with Live Floating Extras ───────────── */
 function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   const [baseId, setBaseId] = useState<(typeof BASES)[number]['id']>('cheese');
   const [meatId, setMeatId] = useState<(typeof MEATS)[number]['id']>('chicken');
   const [spiceId, setSpiceId] = useState<number>(2);
-  const [extras, setExtras] = useState<string[]>(['cheddar']);
+  const [extras, setExtras] = useState<string[]>(['cheddar', 'bacon']);
   const [justAdded, setJustAdded] = useState(false);
 
   const builderRef = useRef<HTMLElement>(null);
@@ -468,13 +571,20 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   const wrapY = useTransform(scrollYProgress, [0, 1], [26, -26]);
   const wrapRot = useTransform(scrollYProgress, [0, 1], [-6, 6]);
   const wordX = useTransform(scrollYProgress, [0, 1], [36, -36]);
-  const chiliLeftY = useTransform(scrollYProgress, [0, 1], [34, -34]);
-  const chiliRightY = useTransform(scrollYProgress, [0, 1], [-24, 34]);
+  const topLeftY = useTransform(scrollYProgress, [0, 1], [34, -34]);
+  const topRightY = useTransform(scrollYProgress, [0, 1], [-24, 34]);
+  const botLeftY = useTransform(scrollYProgress, [0, 1], [24, -28]);
+  const botRightY = useTransform(scrollYProgress, [0, 1], [-20, 32]);
+  const sway = useMouseSway(8, 5, 1.4);
 
   const base = BASES.find((b) => b.id === baseId)!;
   const meat = MEATS.find((m) => m.id === meatId)!;
   const spice = SPICES.find((s) => s.id === spiceId)!;
   const pickedExtras = EXTRAS.filter((e) => extras.includes(e.id));
+
+  const hasCheddar = extras.includes('cheddar');
+  const hasBacon = extras.includes('bacon');
+  const hasDoubleMeat = extras.includes('double-meat');
   const isSpicy = spiceId >= 2 || extras.includes('jalapeno');
 
   const price = meat.price + base.price + pickedExtras.reduce((s, e) => s + e.price, 0);
@@ -497,10 +607,17 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   };
 
   return (
-    <section ref={builderRef} id="builder" className="relative overflow-hidden border-t border-[var(--line)] bg-bg py-20 md:py-28" aria-labelledby="builder-title">
+    <section
+      ref={builderRef}
+      id="builder"
+      onPointerMove={sway.onPointerMove}
+      onPointerLeave={sway.onPointerLeave}
+      className="relative overflow-hidden border-t border-[var(--line)] bg-bg py-20 md:py-28"
+      aria-labelledby="builder-title"
+    >
       <div className="wrap">
         {/* Central Object-First Stage */}
-        <div className="relative flex min-h-[290px] flex-col items-center justify-center py-6 sm:min-h-[360px] lg:min-h-[410px]">
+        <div className="relative flex min-h-[300px] flex-col items-center justify-center py-6 sm:min-h-[370px] lg:min-h-[420px]">
           <div aria-hidden="true" className="studio-spot pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-[540px] sm:w-[540px]" />
 
           {/* Dynamic giant word behind the live shawarma */}
@@ -512,24 +629,53 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
             {base.word}
           </motion.div>
 
-          {/* Dynamic floating chilies when spicy or jalapeño is selected */}
-          {isSpicy && (
-            <>
-              <motion.div
-                aria-hidden="true"
-                style={{ y: chiliLeftY }}
-                className="pointer-events-none absolute left-[4%] top-[18%] z-10 w-[64px] sm:left-[12%] sm:w-[88px] lg:left-[20%]"
-              >
-                <img src={IMG('chili.webp')} alt="" className="png-ingredient float-a block h-auto w-full -scale-x-100" />
+          {/* Dynamic Floating Extras around the wrap */}
+          {hasCheddar && (
+            <motion.div
+              aria-hidden="true"
+              style={{ y: topLeftY }}
+              className="pointer-events-none absolute left-[2%] top-[10%] z-10 w-[86px] sm:left-[10%] sm:w-[122px] lg:left-[18%]"
+            >
+              <motion.div style={{ x: sway.invX, y: sway.invY }}>
+                <img src={IMG('cheddar.webp')} alt="" className="png-ingredient float-a block h-auto w-full" />
               </motion.div>
-              <motion.div
-                aria-hidden="true"
-                style={{ y: chiliRightY }}
-                className="pointer-events-none absolute bottom-[12%] right-[4%] z-30 w-[72px] sm:right-[12%] sm:w-[96px] lg:right-[20%]"
-              >
+            </motion.div>
+          )}
+
+          {hasBacon && (
+            <motion.div
+              aria-hidden="true"
+              style={{ y: topRightY }}
+              className="pointer-events-none absolute right-[2%] top-[12%] z-10 w-[92px] sm:right-[10%] sm:w-[130px] lg:right-[17%]"
+            >
+              <motion.div style={{ x: sway.invX, y: sway.invY }}>
+                <img src={IMG('bacon.webp')} alt="" className="png-ingredient float-c block h-auto w-full" />
+              </motion.div>
+            </motion.div>
+          )}
+
+          {hasDoubleMeat && (
+            <motion.div
+              aria-hidden="true"
+              style={{ y: botLeftY }}
+              className="pointer-events-none absolute bottom-[10%] left-[6%] z-30 w-[68px] sm:left-[14%] sm:w-[94px] lg:left-[22%]"
+            >
+              <motion.div style={{ x: sway.invX, y: sway.invY }}>
+                <img src={IMG('basil.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+              </motion.div>
+            </motion.div>
+          )}
+
+          {isSpicy && (
+            <motion.div
+              aria-hidden="true"
+              style={{ y: botRightY }}
+              className="pointer-events-none absolute bottom-[10%] right-[5%] z-30 w-[72px] sm:right-[13%] sm:w-[96px] lg:right-[21%]"
+            >
+              <motion.div style={{ x: sway.invX, y: sway.invY }}>
                 <img src={IMG('chili.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
               </motion.div>
-            </>
+            </motion.div>
           )}
 
           {/* Central customizable shawarma PNG */}
@@ -537,11 +683,16 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
             style={{ y: wrapY, rotate: wrapRot }}
             className="relative z-20 flex h-[240px] w-[78vw] max-w-[300px] items-center justify-center sm:h-[310px] sm:max-w-[400px] lg:h-[350px] lg:max-w-[460px]"
           >
-            <img
-              src={IMG(base.img)}
-              alt={`Сборка: ${base.name}`}
-              className="png-float float-main max-h-full max-w-full object-contain"
-            />
+            <motion.div
+              style={{ x: sway.x, y: sway.y, rotate: sway.rot }}
+              className={`flex h-full w-full items-center justify-center transition-transform duration-300 ${hasDoubleMeat ? 'scale-[1.07]' : 'scale-100'}`}
+            >
+              <img
+                src={IMG(base.img)}
+                alt={`Сборка: ${base.name}`}
+                className="png-float float-main max-h-full max-w-full object-contain"
+              />
+            </motion.div>
           </motion.div>
         </div>
 
@@ -573,7 +724,6 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
 
         {/* Compact Obsidian 4-Column HUD Control Dock */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* 1. Основа */}
           <div className="zhar-card p-4">
             <div className="text-[12px] font-semibold text-tx-3">Основа</div>
             <div className="mt-3 grid gap-2">
@@ -598,7 +748,6 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
             </div>
           </div>
 
-          {/* 2. Начинка */}
           <div className="zhar-card p-4">
             <div className="text-[12px] font-semibold text-tx-3">Начинка с угля</div>
             <div className="mt-3 grid gap-2">
@@ -621,7 +770,6 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
             </div>
           </div>
 
-          {/* 3. Острота */}
           <div className="zhar-card p-4">
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-semibold text-tx-3">Острота</span>
@@ -650,7 +798,6 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
             </div>
           </div>
 
-          {/* 4. Добавки */}
           <div className="zhar-card p-4">
             <div className="text-[12px] font-semibold text-tx-3">Добавки</div>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -691,6 +838,7 @@ function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: numb
   const bgWordX = useTransform(scrollYProgress, [0, 1], [-30, 30]);
   const basilY = useTransform(scrollYProgress, [0, 1], [28, -32]);
   const chiliY = useTransform(scrollYProgress, [0, 1], [-22, 34]);
+  const sway = useMouseSway(7, 5, 1.3);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -699,7 +847,14 @@ function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: numb
   };
 
   return (
-    <section ref={delRef} id="delivery" className="relative overflow-hidden border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="del-title">
+    <section
+      ref={delRef}
+      id="delivery"
+      onPointerMove={sway.onPointerMove}
+      onPointerLeave={sway.onPointerLeave}
+      className="relative overflow-hidden border-t border-[var(--line)] bg-bg-2 py-20 md:py-28"
+      aria-labelledby="del-title"
+    >
       <div className="wrap">
         {/* Central Object Stage: Kraft Delivery Bag over giant "35 МИН" */}
         <div className="relative flex min-h-[280px] items-center justify-center py-6 sm:min-h-[340px] lg:min-h-[380px]">
@@ -718,19 +873,23 @@ function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: numb
             style={{ y: basilY }}
             className="pointer-events-none absolute left-[6%] top-[16%] z-10 w-[64px] sm:left-[16%] sm:w-[86px] lg:left-[24%]"
           >
-            <img src={IMG('basil.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+            <motion.div style={{ x: sway.invX, y: sway.invY }}>
+              <img src={IMG('basil.webp')} alt="" className="png-ingredient float-b block h-auto w-full" />
+            </motion.div>
           </motion.div>
 
           <motion.div
             style={{ y: bagY, rotate: bagRot }}
             className="relative z-20 flex h-[240px] w-[68vw] max-w-[260px] items-center justify-center sm:h-[300px] sm:max-w-[320px] lg:h-[340px] lg:max-w-[360px]"
           >
-            <img
-              src={IMG('bag.webp')}
-              alt="Крафтовый термопакет доставки ЖАР"
-              loading="lazy"
-              className="png-float float-main max-h-full max-w-full object-contain"
-            />
+            <motion.div style={{ x: sway.x, y: sway.y, rotate: sway.rot }} className="flex h-full w-full items-center justify-center">
+              <img
+                src={IMG('bag.webp')}
+                alt="Крафтовый термопакет доставки ЖАР"
+                loading="lazy"
+                className="png-float float-main max-h-full max-w-full object-contain"
+              />
+            </motion.div>
           </motion.div>
 
           <motion.div
@@ -738,7 +897,9 @@ function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: numb
             style={{ y: chiliY }}
             className="pointer-events-none absolute bottom-[12%] right-[6%] z-30 w-[66px] sm:right-[16%] sm:w-[88px] lg:right-[24%]"
           >
-            <img src={IMG('chili.webp')} alt="" className="png-ingredient float-c block h-auto w-full" />
+            <motion.div style={{ x: sway.invX, y: sway.invY }}>
+              <img src={IMG('chili.webp')} alt="" className="png-ingredient float-c block h-auto w-full" />
+            </motion.div>
           </motion.div>
         </div>
 
