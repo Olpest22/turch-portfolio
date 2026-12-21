@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AnimatePresence, MotionConfig, motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { DemoBadge } from '@/shared/DemoBadge';
 import { BASE } from '@/lib/base';
 import { brandOr, cityOr, EMBED } from '@/shared/brand';
@@ -8,7 +8,6 @@ const BRAND = brandOr('ЖАР');
 const CITY = cityOr('Владивосток');
 const IMG = (name: string) => `${BASE}img/zhar/${name}`;
 
-const SPRING = { stiffness: 320, damping: 28, mass: 0.7 };
 const formatPrice = (n: number) => `${n.toLocaleString('ru-RU')}\u00A0₽`;
 
 /* ───────────── Crisp uniform-stroke SVG icons (no raw Unicode arrows or emoji) ───────────── */
@@ -16,13 +15,6 @@ function IconFlame({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
       <path d="M12.7 2.4c.5 3.6 4.8 5.4 4.8 10.2A5.5 5.5 0 0 1 6.5 12.6c0-2.4 1.3-4.6 2.8-6.1.2 1.8 1.2 2.7 2 2.9-.5-2.6.2-5 1.4-7Z" />
-    </svg>
-  );
-}
-function IconArrow({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <path d="M4 10h12m-5-5 5 5-5 5" />
     </svg>
   );
 }
@@ -59,34 +51,34 @@ function IconClose({ className = 'w-5 h-5' }: { className?: string }) {
 /* ───────────── Data ───────────── */
 type CartItem = { id: string; title: string; detail: string; price: number; weight: number; qty: number };
 
-const ANATOMY = [
+const CALLOUTS = [
   {
     id: 'meat',
-    label: 'Мясо с живого угля',
-    stat: '180 г',
-    desc: 'Маринуем куриное бедро и мраморную говядину 12 часов в копчёной паприке и зире. Жарим на берёзовых углях до хрустящей корочки, не пересушивая внутри.',
-    pos: { top: '42%', left: '26%' },
+    title: 'Мясо с живого угля — 180 г',
+    desc: 'Маринад 12 ч в копчёной паприке и зире, жарка на берёзовых углях.',
+    range: [0.36, 0.50] as [number, number],
+    desktopPos: 'lg:left-8 lg:top-[22%] xl:left-14',
   },
   {
     id: 'lavash',
-    label: 'Хрустящий крафтовый лаваш',
-    stat: '240°C гриль',
-    desc: 'Тонкий ремесленный лаваш — классический, сырный с чеддером или чёрный с растительным углём. Прижимаем на чугунном гриле до ровных полос и хруста.',
-    pos: { top: '34%', left: '66%' },
+    title: 'Крафтовый лаваш — 240°C',
+    desc: 'Классический, сырный с чеддером или угольный. Ровный хруст с гриля.',
+    range: [0.48, 0.62] as [number, number],
+    desktopPos: 'lg:right-8 lg:top-[24%] xl:right-14',
   },
   {
     id: 'sauce',
-    label: 'Два авторских соуса',
-    stat: 'Без майонеза',
-    desc: 'Сливочно-чесночный на греческом йогурте с зеленью и томатный соус с печёным перцем чили. Заливаем слоями, чтобы соус был в каждом укусе.',
-    pos: { top: '60%', left: '40%' },
+    title: 'Два авторских соуса',
+    desc: 'Греческий йогурт с чесноком и печёный чили — полностью без майонеза.',
+    range: [0.60, 0.74] as [number, number],
+    desktopPos: 'lg:left-8 lg:bottom-[14%] xl:left-14',
   },
   {
     id: 'veg',
-    label: 'Хрустящие овощи и зелень',
-    stat: 'Свежая резка',
-    desc: 'Спелые томаты, хрустящий айсберг, маринованный красный лук и свежий базилик — режем небольшими партиями каждые два часа.',
-    pos: { top: '54%', left: '20%' },
+    title: 'Свежая резка каждые 2 ч',
+    desc: 'Томаты, хрустящий айсберг, красный лук и свежий базилик.',
+    range: [0.72, 0.86] as [number, number],
+    desktopPos: 'lg:right-8 lg:bottom-[14%] xl:right-14',
   },
 ] as const;
 
@@ -97,7 +89,6 @@ const MENU = [
     sub: 'Куриное бедро с мангала, томаты, айсберг, двойной чесночный соус и хрустящий лаваш.',
     weight: 420,
     price: 390,
-    spice: 1,
     img: 'hero.webp',
     badge: 'Хит продаж',
   },
@@ -107,7 +98,6 @@ const MENU = [
     sub: 'Сырный лаваш, сочная курица с угля, расплавленный чеддер, зелень и сливочный соус.',
     weight: 460,
     price: 450,
-    spice: 0,
     img: 'cheese.webp',
     badge: 'Тягучий чеддер',
   },
@@ -117,7 +107,6 @@ const MENU = [
     sub: 'Угольный лаваш, мраморная говядина на гриле, кольца халапеньо, красный лук и огненный чили-соус.',
     weight: 480,
     price: 520,
-    spice: 3,
     img: 'spicy.webp',
     badge: 'Острый',
   },
@@ -162,19 +151,19 @@ function ScrollProgress() {
   );
 }
 
-/* ───────────── Header ───────────── */
+/* ───────────── Fixed Ultra-Clean Header ───────────── */
 function Header({ count, total, onOpenCart }: { count: number; total: number; onOpenCart: () => void }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-bg/90 backdrop-blur-md">
-      <div className="wrap flex h-[72px] items-center justify-between gap-4">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--line)] bg-bg/80 backdrop-blur-md">
+      <div className="wrap flex h-[68px] items-center justify-between gap-4">
         <a href="#" className="ui-focus flex items-center gap-2.5 text-tx no-underline">
-          <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-fire text-white">
-            <IconFlame className="h-5 w-5" />
+          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-fire text-white">
+            <IconFlame className="h-4 w-4" />
           </span>
-          <span className="font-display text-[19px] font-black tracking-[-0.03em]">{BRAND}</span>
+          <span className="font-display text-[18px] font-black tracking-[-0.03em]">{BRAND}</span>
         </a>
         <nav aria-label="Разделы" className="hidden items-center gap-7 text-[15px] font-medium text-tx-2 md:flex">
-          <a href="#anatomy" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Анатомия</a>
+          <a href="#anatomy" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Состав</a>
           <a href="#menu" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Меню</a>
           <a href="#builder" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Собрать свою</a>
           <a href="#delivery" className="ui-dim ui-focus text-inherit no-underline hover:text-tx">Доставка</a>
@@ -183,8 +172,8 @@ function Header({ count, total, onOpenCart }: { count: number; total: number; on
           <button
             type="button"
             onClick={onOpenCart}
-            className={`btn ui-focus h-[42px] px-4 text-[14px] ${count > 0 ? 'btn-fire' : 'btn-ghost'}`}
-            style={{ height: 42, padding: '0 16px' }}
+            className={`btn ui-focus text-[14px] ${count > 0 ? 'btn-fire' : 'btn-ghost'}`}
+            style={{ height: 40, padding: '0 16px' }}
           >
             <IconBag className="h-4 w-4" />
             <span>{count > 0 ? `${count} шт — ${formatPrice(total)}` : 'Заказ'}</span>
@@ -195,114 +184,109 @@ function Header({ count, total, onOpenCart }: { count: number; total: number; on
   );
 }
 
-/* ───────────── Hero with Scroll & Cursor Physics + Floating PNGs ───────────── */
-function Hero() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+/* ───────────── Scroll-driven Callout Card ───────────── */
+function ScrollCallout({
+  item,
+  progress,
+}: {
+  item: (typeof CALLOUTS)[number];
+  progress: MotionValue<number>;
+}) {
+  const [start, end] = item.range;
+  const opacity = useTransform(progress, [start, end], [0, 1]);
+  const y = useTransform(progress, [start, end], [24, 0]);
+  return (
+    <motion.div
+      style={{ opacity, y }}
+      className={`zhar-card bg-bg-2/95 p-3.5 backdrop-blur-sm sm:p-4 lg:absolute lg:z-30 lg:w-[270px] ${item.desktopPos}`}
+    >
+      <div className="text-[14px] font-bold leading-snug text-tx">{item.title}</div>
+      <p className="m-0 mt-1 text-[12px] leading-relaxed text-tx-2 sm:text-[13px]">{item.desc}</p>
+    </motion.div>
+  );
+}
 
-  /* Smooth scroll-driven motion for floating PNGs */
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, -56]);
-  const heroRotate = useTransform(scrollYProgress, [0, 1], [-5, 7]);
-  const heroScale = useTransform(scrollYProgress, [0, 1], [1, 1.06]);
-  const chiliY = useTransform(scrollYProgress, [0, 1], [0, -110]);
-  const chiliRotate = useTransform(scrollYProgress, [0, 1], [-12, 22]);
-  const basilY = useTransform(scrollYProgress, [0, 1], [0, -75]);
-  const basilRotate = useTransform(scrollYProgress, [0, 1], [8, -18]);
-  const watermarkX = useTransform(scrollYProgress, [0, 1], [0, -60]);
+/* ───────────── Sticky Object-First Hero → Scroll Deconstruction Stage (230vh) ───────────── */
+function HeroScrollStage() {
+  const stageRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: stageRef, offset: ['start start', 'end end'] });
+  const p = useSpring(scrollYProgress, { stiffness: 180, damping: 30, restDelta: 0.001 });
 
-  /* Spring-damped cursor parallax (desktop pointer) */
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const sx = useSpring(mx, { stiffness: 120, damping: 20 });
-  const sy = useSpring(my, { stiffness: 120, damping: 20 });
-  const ix = useTransform(sx, (v) => v * -1.4);
-  const iy = useTransform(sy, (v) => v * -1.4);
+  /* Layer 1: Giant background brand word */
+  const wordScale = useTransform(p, [0, 0.55], [1, 1.18]);
+  const wordY = useTransform(p, [0, 0.55], [0, -90]);
+  const wordOpacity = useTransform(p, [0, 0.55], [0.13, 0.03]);
 
-  const onMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - r.left) / r.width - 0.5) * 20;
-    const ny = ((e.clientY - r.top) / r.height - 0.5) * 16;
-    mx.set(nx);
-    my.set(ny);
-  };
-  const onLeave = () => {
-    mx.set(0);
-    my.set(0);
-  };
+  /* Layer 2: Center hero shawarma — undisputed focal object */
+  const heroRotate = useTransform(p, [0, 0.5, 1], [-8, 6, 12]);
+  const heroScale = useTransform(p, [0, 0.5, 1], [1, 1.08, 0.96]);
+  const heroY = useTransform(p, [0, 0.5, 1], [0, -18, -34]);
+
+  /* Layer 3: Orbiting cutout ingredients (scroll-only expansion) */
+  const basilX = useTransform(p, [0, 1], [0, -76]);
+  const basilY = useTransform(p, [0, 1], [0, -56]);
+  const basilRotate = useTransform(p, [0, 1], [-14, 32]);
+
+  const chiliX = useTransform(p, [0, 1], [0, 82]);
+  const chiliY = useTransform(p, [0, 1], [0, 62]);
+  const chiliRotate = useTransform(p, [0, 1], [12, -28]);
+
+  const basil2X = useTransform(p, [0, 1], [0, 68]);
+  const basil2Y = useTransform(p, [0, 1], [0, -48]);
+  const basil2Rotate = useTransform(p, [0, 1], [35, -20]);
+
+  const chili2X = useTransform(p, [0, 1], [0, -64]);
+  const chili2Y = useTransform(p, [0, 1], [0, 52]);
+  const chili2Rotate = useTransform(p, [0, 1], [-24, 18]);
+
+  /* Layer 4A: Bottom hero caption bar fades out smoothly as deconstruction starts */
+  const captionOpacity = useTransform(p, [0, 0.30, 0.42], [1, 1, 0]);
+  const captionY = useTransform(p, [0, 0.42], [0, 36]);
+
+  /* Layer 4B: Callouts wrapper pointer-events/visibility on mobile */
+  const calloutGroupOpacity = useTransform(p, [0.34, 0.40], [0, 1]);
 
   return (
-    <section
-      ref={heroRef}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      className="relative overflow-hidden bg-bg pb-16 pt-10 md:pb-24 md:pt-16"
-      aria-label="Главный экран"
-    >
-      {/* Massive editorial background brand mark */}
-      <motion.div
-        aria-hidden="true"
-        style={{ x: watermarkX }}
-        className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 select-none whitespace-nowrap font-display text-[22vw] font-black leading-none tracking-[-0.05em] text-tx/[0.03]"
-      >
-        {BRAND} {BRAND}
-      </motion.div>
+    <section ref={stageRef} className="relative h-[230vh] bg-bg" aria-label="Главный экран и состав">
+      {/* Anchor target for header "Состав" link — lands straight in the deconstructed view */}
+      <div id="anatomy" aria-hidden="true" className="pointer-events-none absolute left-0 top-[48%] h-px w-px" />
 
-      <div className="wrap relative z-10 grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
-        {/* Left column: zero eyebrow kicker above H1 per craft-floor.md */}
-        <div className="min-w-0 lg:col-span-6">
-          <h1 className="h1 m-0 text-tx">
-            Шаурма на&nbsp;живых углях
-          </h1>
-          <p className="m-0 mt-6 max-w-[46ch] text-[17px] leading-relaxed text-tx-2 md:text-[18px]">
-            Жарим мясо на&nbsp;берёзовом угле, печём хрустящий лаваш и&nbsp;готовим два авторских соуса без&nbsp;майонеза. Горячая доставка по&nbsp;городу {CITY} за&nbsp;35&nbsp;минут.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
-            <a href="#builder" className="btn btn-fire ui-focus">
-              <IconFlame className="h-4 w-4" />
-              Собрать свою
-            </a>
-            <a href="#menu" className="btn btn-ghost ui-focus">
-              Смотреть меню
-              <IconArrow className="h-4 w-4" />
-            </a>
-          </div>
-          <div className="mt-10 grid grid-cols-3 gap-4 border-t border-[var(--line)] pt-6">
-            <div>
-              <div className="font-display text-[20px] font-bold tabular-nums text-tx md:text-[24px]">35 мин</div>
-              <div className="mt-1 text-[13px] text-tx-3">Горячая доставка</div>
-            </div>
-            <div className="border-l border-[var(--line)] pl-4">
-              <div className="font-display text-[20px] font-bold tabular-nums text-tx md:text-[24px]">420+ г</div>
-              <div className="mt-1 text-[13px] text-tx-3">Честный вес порции</div>
-            </div>
-            <div className="border-l border-[var(--line)] pl-4">
-              <div className="font-display text-[20px] font-bold tabular-nums text-tx md:text-[24px]">4.9</div>
-              <div className="mt-1 text-[13px] text-tx-3">Оценка гостей</div>
-            </div>
-          </div>
-        </div>
+      <div className="sticky top-0 flex h-svh min-h-[640px] w-full flex-col justify-between overflow-hidden pt-[68px]">
+        {/* Central Poster Stage */}
+        <div className="relative flex flex-1 items-center justify-center px-4">
+          <div aria-hidden="true" className="ember-glow pointer-events-none absolute left-1/2 top-1/2 h-[72vw] max-h-[680px] w-[72vw] max-w-[680px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
 
-        {/* Right column: Floating 3D-feel PNG stage */}
-        <div className="relative flex min-h-[320px] items-center justify-center sm:min-h-[420px] lg:col-span-6 lg:min-h-[490px]">
-          <div aria-hidden="true" className="ember-glow pointer-events-none absolute inset-0 rounded-full" />
+          {/* Layer 1: Giant Display Word Behind Shawarma */}
+          <motion.div
+            aria-hidden="true"
+            style={{ scale: wordScale, y: wordY, opacity: wordOpacity }}
+            className="poster-word pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 select-none text-tx"
+          >
+            {BRAND}
+          </motion.div>
 
-          {/* Floating Basil (top-left depth layer) */}
+          {/* Layer 3a: Back accent basil (top-right) */}
           <motion.img
             src={IMG('basil.webp')}
             alt=""
             aria-hidden="true"
-            style={{ y: basilY, rotate: basilRotate, x: ix }}
-            className="png-ingredient pointer-events-none absolute left-2 top-4 z-10 w-[86px] sm:left-6 sm:w-[116px]"
+            style={{ x: basil2X, y: basil2Y, rotate: basil2Rotate }}
+            className="png-ingredient pointer-events-none absolute right-[8%] top-[14%] z-10 w-[56px] opacity-85 sm:right-[14%] sm:w-[76px] lg:right-[22%]"
           />
 
-          {/* Hero Main Shawarma PNG */}
+          {/* Layer 3b: Back accent chili (bottom-left) */}
+          <motion.img
+            src={IMG('chili.webp')}
+            alt=""
+            aria-hidden="true"
+            style={{ x: chili2X, y: chili2Y, rotate: chili2Rotate }}
+            className="png-ingredient pointer-events-none absolute bottom-[12%] left-[7%] z-10 w-[54px] opacity-85 sm:left-[14%] sm:w-[72px] lg:left-[22%]"
+          />
+
+          {/* Layer 2: Hero Main Shawarma Cutout — undisputed #1 in the frame */}
           <motion.div
-            style={{ y: heroY, rotate: heroRotate, scale: heroScale, x: sx }}
-            initial={{ opacity: 0, scale: 0.94, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.2, 0.7, 0.2, 1] }}
-            className="relative z-20 w-[92%] max-w-[520px]"
+            style={{ rotate: heroRotate, scale: heroScale, y: heroY }}
+            className="relative z-20 w-[88vw] max-w-[350px] sm:max-w-[480px] lg:max-w-[620px]"
           >
             <img
               src={IMG('hero.webp')}
@@ -311,27 +295,68 @@ function Hero() {
             />
           </motion.div>
 
-          {/* Floating Red Chili (bottom-right foreground layer) */}
+          {/* Layer 3c: Foreground Basil (top-left) */}
+          <motion.img
+            src={IMG('basil.webp')}
+            alt=""
+            aria-hidden="true"
+            style={{ x: basilX, y: basilY, rotate: basilRotate }}
+            className="png-ingredient pointer-events-none absolute left-[6%] top-[10%] z-30 w-[76px] sm:left-[12%] sm:w-[108px] lg:left-[19%]"
+          />
+
+          {/* Layer 3d: Foreground Red Chili (bottom-right) */}
           <motion.img
             src={IMG('chili.webp')}
             alt=""
             aria-hidden="true"
-            style={{ y: chiliY, rotate: chiliRotate, x: ix, translateY: iy }}
-            className="png-ingredient pointer-events-none absolute bottom-0 right-1 z-30 w-[92px] sm:right-4 sm:w-[128px]"
+            style={{ x: chiliX, y: chiliY, rotate: chiliRotate }}
+            className="png-ingredient pointer-events-none absolute bottom-[6%] right-[5%] z-30 w-[82px] sm:right-[11%] sm:w-[116px] lg:right-[18%]"
           />
 
-          {/* Compact tactile price tag anchored cleanly at bottom-left */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-            className="zhar-card absolute bottom-3 left-2 z-30 px-4 py-3 sm:left-4"
-          >
-            <div className="text-[12px] font-medium text-tx-3">Классика на углях</div>
-            <div className="mt-0.5 flex items-baseline gap-2.5">
-              <span className="font-display text-[20px] font-extrabold tabular-nums text-tx">390 ₽</span>
-              <span className="text-[13px] tabular-nums text-ember">420 г</span>
+          {/* Layer 4B (Desktop): 4 corners around the centered wrap */}
+          <div className="pointer-events-none absolute inset-0 hidden lg:block">
+            <div className="wrap relative h-full">
+              {CALLOUTS.map((item) => (
+                <ScrollCallout key={item.id} item={item} progress={p} />
+              ))}
             </div>
+          </div>
+        </div>
+
+        {/* Bottom Dock: Switches cleanly on scroll from Hero Caption -> Mobile 2x2 Callouts */}
+        <div className="relative z-30 pb-6 sm:pb-8">
+          {/* Layer 4A: Compact Hero Caption Bar (visible immediately at scrollY = 0) */}
+          <motion.div
+            style={{ opacity: captionOpacity, y: captionY }}
+            className="wrap flex flex-col items-center gap-4 text-center lg:flex-row lg:items-end lg:justify-between lg:text-left"
+          >
+            <div>
+              <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-tx sm:text-[34px] lg:text-[42px]">
+                Шаурма на&nbsp;живых углях
+              </h1>
+              <p className="m-0 mt-2 max-w-[46ch] text-[14px] leading-snug text-tx-2 sm:text-[15px] lg:text-[16px]">
+                Берёзовый уголь, хрустящий лаваш и&nbsp;доставка по&nbsp;городу {CITY} за&nbsp;35&nbsp;минут.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-end">
+              <div className="inline-flex h-[52px] items-center rounded-[12px] border border-[var(--line)] bg-bg-2 px-4 text-[14px] font-semibold tabular-nums text-tx">
+                от&nbsp;390&nbsp;₽ <span className="ml-2 text-ember">420&nbsp;г</span>
+              </div>
+              <a href="#builder" className="btn btn-fire ui-focus">
+                <IconFlame className="h-4 w-4" />
+                Собрать свою
+              </a>
+            </div>
+          </motion.div>
+
+          {/* Layer 4B (Mobile / Tablet): Compact 2x2 deconstruction grid */}
+          <motion.div
+            style={{ opacity: calloutGroupOpacity }}
+            className="wrap pointer-events-none absolute inset-x-0 bottom-5 grid grid-cols-2 gap-2.5 lg:hidden"
+          >
+            {CALLOUTS.map((item) => (
+              <ScrollCallout key={item.id} item={item} progress={p} />
+            ))}
           </motion.div>
         </div>
       </div>
@@ -339,93 +364,64 @@ function Hero() {
   );
 }
 
-/* ───────────── Section 2: Interactive Scroll-Driven Anatomy ───────────── */
-function Anatomy() {
-  const [active, setActive] = useState<string>(ANATOMY[0].id);
-  const secRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: secRef, offset: ['start end', 'end start'] });
-  const rot = useTransform(scrollYProgress, [0, 1], [-10, 8]);
-  const shiftY = useTransform(scrollYProgress, [0, 1], [28, -28]);
+/* ───────────── Menu Section with Pure Scroll-Driven PNG Parallax ───────────── */
+function MenuCard({
+  m,
+  idx,
+  scrollYProgress,
+  isAdded,
+  onAdd,
+}: {
+  m: (typeof MENU)[number];
+  idx: number;
+  scrollYProgress: MotionValue<number>;
+  isAdded: boolean;
+  onAdd: () => void;
+}) {
+  const offsetY = useTransform(scrollYProgress, [0, 1], [22 + idx * 6, -22 - idx * 4]);
+  const tilt = useTransform(scrollYProgress, [0, 1], [idx === 1 ? 3 : -4, idx === 1 ? -3 : 4]);
 
   return (
-    <section ref={secRef} id="anatomy" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="anatomy-title">
-      <div className="wrap">
-        <h2 id="anatomy-title" className="h2 m-0 max-w-[20ch]">Что внутри каждой порции</h2>
-        <p className="m-0 mt-4 max-w-[54ch] text-[16px] text-tx-2 md:text-[17px]">
-          Нажмите на&nbsp;любую точку, чтобы разобрать состав: никакой «капусты ради объёма» и&nbsp;готового майонеза из&nbsp;ведра.
-        </p>
-
-        <div className="mt-12 grid items-center gap-10 lg:grid-cols-12">
-          {/* Interactive visual stage */}
-          <div className="relative flex min-h-[300px] items-center justify-center rounded-[16px] border border-[var(--line)] bg-bg p-6 sm:min-h-[390px] lg:col-span-6">
-            <div aria-hidden="true" className="ember-glow pointer-events-none absolute inset-0 rounded-[16px] opacity-70" />
-            <motion.div style={{ rotate: rot, y: shiftY }} className="relative w-full max-w-[440px]">
-              <img src={IMG('hero.webp')} alt="Разбор состава шаурмы" loading="lazy" className="png-float block h-auto w-full" />
-              {ANATOMY.map((item, idx) => {
-                const isOn = active === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActive(item.id)}
-                    style={{ top: item.pos.top, left: item.pos.left }}
-                    aria-label={item.label}
-                    aria-pressed={isOn}
-                    className={`ui-focus absolute -translate-x-1/2 -translate-y-1/2 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-2 font-display text-[12px] font-bold transition-transform ${
-                      isOn
-                        ? 'scale-115 border-white bg-fire text-white shadow-[0_0_0_6px_rgb(255_77_28_/_0.28)]'
-                        : 'border-tx/60 bg-bg/90 text-tx hover:scale-110 hover:border-fire'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
-            </motion.div>
-          </div>
-
-          {/* Interactive accordion/list with layoutId spring highlight */}
-          <div className="grid gap-3 lg:col-span-6">
-            {ANATOMY.map((item, idx) => {
-              const isOn = active === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActive(item.id)}
-                  className="ui-focus relative cursor-pointer overflow-hidden rounded-[14px] border border-[var(--line)] bg-bg p-5 text-left transition-colors hover:border-tx/25"
-                >
-                  {isOn && (
-                    <motion.span
-                      layoutId="anatomy-active-bg"
-                      transition={{ type: 'spring', ...SPRING }}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[14px] border border-fire/70 bg-fire/[0.08]"
-                    />
-                  )}
-                  <div className="relative z-10 flex items-baseline justify-between gap-4">
-                    <div className="flex items-baseline gap-3">
-                      <span className={`font-display text-[13px] font-bold tabular-nums ${isOn ? 'text-fire' : 'text-tx-3'}`}>0{idx + 1}</span>
-                      <h3 className="m-0 font-display text-[17px] font-bold text-tx">{item.label}</h3>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-bg-3 px-3 py-1 text-[12px] font-semibold tabular-nums text-ember">{item.stat}</span>
-                  </div>
-                  <p className={`relative z-10 m-0 mt-2.5 text-[15px] leading-relaxed ${isOn ? 'text-tx' : 'text-tx-2'}`}>
-                    {item.desc}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <article className="zhar-card relative flex flex-col px-6 pb-6 pt-36 sm:pt-40">
+      <div className="pointer-events-none absolute inset-x-0 -top-14 flex h-[196px] items-center justify-center sm:-top-16 sm:h-[212px]">
+        <motion.img
+          src={IMG(m.img)}
+          alt={m.title}
+          loading="lazy"
+          style={{ y: offsetY, rotate: tilt }}
+          className="png-float max-h-full max-w-[82%] object-contain"
+        />
       </div>
-    </section>
+
+      <div className="flex items-center justify-between gap-2">
+        <span className="rounded-full bg-bg-3 px-3 py-1 text-[12px] font-semibold text-ember">{m.badge}</span>
+        <span className="text-[13px] font-medium tabular-nums text-tx-3">{m.weight} г</span>
+      </div>
+
+      <h3 className="m-0 mt-4 font-display text-[20px] font-bold leading-snug text-tx">{m.title}</h3>
+      <p className="m-0 mt-2.5 text-[15px] leading-relaxed text-tx-2">{m.sub}</p>
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--line)] pt-5 mt-6">
+        <span className="font-display text-[22px] font-extrabold tabular-nums text-tx">{formatPrice(m.price)}</span>
+        <button
+          type="button"
+          onClick={onAdd}
+          className={`btn ui-focus text-[14px] ${isAdded ? 'bg-emerald-600 text-white' : 'btn-fire'}`}
+          style={{ height: 44, padding: '0 16px' }}
+        >
+          {isAdded ? <IconCheck className="h-4 w-4" /> : <IconPlus className="h-4 w-4" />}
+          {isAdded ? 'В заказе' : 'В заказ'}
+        </button>
+      </div>
+    </article>
   );
 }
 
-/* ───────────── Section 3: Pop-Out PNG Menu Cards ───────────── */
 function MenuSection({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   const [addedId, setAddedId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: menuRef, offset: ['start end', 'end start'] });
+
   const handleAdd = (m: (typeof MENU)[number]) => {
     onAdd({ id: m.id, title: m.title, detail: `${m.weight} г`, price: m.price, weight: m.weight });
     setAddedId(m.id);
@@ -433,7 +429,7 @@ function MenuSection({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }
   };
 
   return (
-    <section id="menu" className="border-t border-[var(--line)] bg-bg py-20 md:py-28" aria-labelledby="menu-title">
+    <section ref={menuRef} id="menu" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="menu-title">
       <div className="wrap">
         <h2 id="menu-title" className="h2 m-0">Хиты с&nbsp;мангала</h2>
         <p className="m-0 mt-4 max-w-[50ch] text-[16px] text-tx-2 md:text-[17px]">
@@ -441,56 +437,34 @@ function MenuSection({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }
         </p>
 
         <div className="mt-20 grid gap-x-6 gap-y-20 md:grid-cols-3 md:gap-y-12">
-          {MENU.map((m) => {
-            const isAdded = addedId === m.id;
-            return (
-              <article key={m.id} className="menu-card zhar-card relative flex flex-col px-6 pb-6 pt-36 sm:pt-40">
-                {/* Floating PNG popping out above the top card edge */}
-                <div className="pointer-events-none absolute inset-x-0 -top-14 flex h-[196px] items-center justify-center sm:-top-16 sm:h-[212px]">
-                  <img
-                    src={IMG(m.img)}
-                    alt={m.title}
-                    loading="lazy"
-                    className="menu-png png-float max-h-full max-w-[82%] object-contain"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-bg-3 px-3 py-1 text-[12px] font-semibold text-ember">{m.badge}</span>
-                  <span className="text-[13px] font-medium tabular-nums text-tx-3">{m.weight} г</span>
-                </div>
-
-                <h3 className="m-0 mt-4 font-display text-[20px] font-bold leading-snug text-tx">{m.title}</h3>
-                <p className="m-0 mt-2.5 text-[15px] leading-relaxed text-tx-2">{m.sub}</p>
-
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--line)] pt-5 mt-6">
-                  <span className="font-display text-[22px] font-extrabold tabular-nums text-tx">{formatPrice(m.price)}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleAdd(m)}
-                    className={`btn ui-focus h-[44px] px-4 text-[14px] ${isAdded ? 'bg-emerald-600 text-white' : 'btn-fire'}`}
-                    style={{ height: 44, padding: '0 16px' }}
-                  >
-                    {isAdded ? <IconCheck className="h-4 w-4" /> : <IconPlus className="h-4 w-4" />}
-                    {isAdded ? 'В заказе' : 'В заказ'}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+          {MENU.map((m, idx) => (
+            <MenuCard
+              key={m.id}
+              m={m}
+              idx={idx}
+              scrollYProgress={scrollYProgress}
+              isAdded={addedId === m.id}
+              onAdd={() => handleAdd(m)}
+            />
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* ───────────── Section 4: Interactive Spring Shawarma Builder ───────────── */
+/* ───────────── Interactive Shawarma Builder (Instant CSS states, scroll-only image parallax) ───────────── */
 function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   const [baseId, setBaseId] = useState<(typeof BASES)[number]['id']>('classic');
   const [meatId, setMeatId] = useState<(typeof MEATS)[number]['id']>('chicken');
   const [spiceId, setSpiceId] = useState<number>(1);
   const [extras, setExtras] = useState<string[]>(['cheddar']);
   const [justAdded, setJustAdded] = useState(false);
+
+  const builderRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: builderRef, offset: ['start end', 'end start'] });
+  const previewY = useTransform(scrollYProgress, [0, 1], [18, -18]);
+  const previewRotate = useTransform(scrollYProgress, [0, 1], [-5, 5]);
 
   const base = BASES.find((b) => b.id === baseId)!;
   const meat = MEATS.find((m) => m.id === meatId)!;
@@ -517,7 +491,7 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   };
 
   return (
-    <section id="builder" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="builder-title">
+    <section ref={builderRef} id="builder" className="border-t border-[var(--line)] bg-bg py-20 md:py-28" aria-labelledby="builder-title">
       <div className="wrap">
         <h2 id="builder-title" className="h2 m-0">Собери свой {BRAND}</h2>
         <p className="m-0 mt-4 max-w-[54ch] text-[16px] text-tx-2 md:text-[17px]">
@@ -526,7 +500,7 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
 
         <div className="mt-10 grid items-start gap-8 lg:grid-cols-12">
           {/* Controls */}
-          <div className="zhar-card grid gap-7 bg-bg p-6 md:p-8 lg:col-span-7">
+          <div className="zhar-card grid gap-7 bg-bg-2 p-6 md:p-8 lg:col-span-7">
             {/* Step 1: Lavash */}
             <div>
               <div className="text-[13px] font-semibold text-tx-3">Основа</div>
@@ -538,20 +512,14 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
                       key={b.id}
                       type="button"
                       onClick={() => setBaseId(b.id)}
-                      className={`ui-focus relative cursor-pointer rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
-                        on ? 'border-fire text-white' : 'border-[var(--line)] bg-bg-2 text-tx-2 hover:text-tx'
+                      className={`ui-focus cursor-pointer rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
+                        on
+                          ? 'border-fire bg-fire text-white'
+                          : 'border-[var(--line)] bg-bg text-tx-2 hover:text-tx'
                       }`}
                     >
-                      {on && (
-                        <motion.span
-                          layoutId="builder-base-pill"
-                          transition={{ type: 'spring', ...SPRING }}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-[11px] bg-fire"
-                        />
-                      )}
-                      <span className="relative z-10 block text-[14px] font-semibold">{b.name}</span>
-                      <span className={`relative z-10 mt-0.5 block text-[12px] tabular-nums ${on ? 'text-white/85' : 'text-tx-3'}`}>
+                      <span className="block text-[14px] font-semibold">{b.name}</span>
+                      <span className={`mt-0.5 block text-[12px] tabular-nums ${on ? 'text-white/85' : 'text-tx-3'}`}>
                         {b.price > 0 ? `+${b.price} ₽` : 'В базе'}
                       </span>
                     </button>
@@ -571,20 +539,14 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
                       key={m.id}
                       type="button"
                       onClick={() => setMeatId(m.id)}
-                      className={`ui-focus relative cursor-pointer rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
-                        on ? 'border-tx text-bg' : 'border-[var(--line)] bg-bg-2 text-tx-2 hover:text-tx'
+                      className={`ui-focus cursor-pointer rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
+                        on
+                          ? 'border-tx bg-tx text-bg'
+                          : 'border-[var(--line)] bg-bg text-tx-2 hover:text-tx'
                       }`}
                     >
-                      {on && (
-                        <motion.span
-                          layoutId="builder-meat-pill"
-                          transition={{ type: 'spring', ...SPRING }}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-[11px] bg-tx"
-                        />
-                      )}
-                      <span className="relative z-10 block text-[14px] font-semibold">{m.name}</span>
-                      <span className={`relative z-10 mt-0.5 block text-[12px] tabular-nums ${on ? 'text-bg/75' : 'text-tx-3'}`}>
+                      <span className="block text-[14px] font-semibold">{m.name}</span>
+                      <span className={`mt-0.5 block text-[12px] tabular-nums ${on ? 'text-bg/75' : 'text-tx-3'}`}>
                         {formatPrice(m.price)}
                       </span>
                     </button>
@@ -612,19 +574,13 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
                       key={s.id}
                       type="button"
                       onClick={() => setSpiceId(s.id)}
-                      className={`ui-focus relative cursor-pointer rounded-[12px] border px-3 py-2.5 text-center text-[13px] font-semibold transition-colors ${
-                        on ? 'border-fire text-white' : 'border-[var(--line)] bg-bg-2 text-tx-2 hover:text-tx'
+                      className={`ui-focus cursor-pointer rounded-[12px] border px-3 py-2.5 text-center text-[13px] font-semibold transition-colors ${
+                        on
+                          ? 'border-fire bg-fire text-white'
+                          : 'border-[var(--line)] bg-bg text-tx-2 hover:text-tx'
                       }`}
                     >
-                      {on && (
-                        <motion.span
-                          layoutId="builder-spice-pill"
-                          transition={{ type: 'spring', ...SPRING }}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-[11px] bg-fire"
-                        />
-                      )}
-                      <span className="relative z-10">{s.name}</span>
+                      {s.name}
                     </button>
                   );
                 })}
@@ -646,7 +602,7 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
                       className={`ui-focus flex cursor-pointer items-center justify-between rounded-[12px] border px-4 py-3 text-left transition-colors ${
                         on
                           ? 'border-ember/70 bg-ember/10 text-tx'
-                          : 'border-[var(--line)] bg-bg-2 text-tx-2 hover:text-tx'
+                          : 'border-[var(--line)] bg-bg text-tx-2 hover:text-tx'
                       }`}
                     >
                       <span className="text-[14px] font-medium">{ex.name}</span>
@@ -659,21 +615,15 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
           </div>
 
           {/* Live Preview Card */}
-          <div className="zhar-card flex flex-col bg-bg p-6 md:p-8 lg:sticky lg:top-24 lg:col-span-5">
-            <div className="relative flex h-[220px] items-center justify-center overflow-hidden rounded-[12px] bg-bg-2">
+          <div className="zhar-card flex flex-col bg-bg-2 p-6 md:p-8 lg:sticky lg:top-24 lg:col-span-5">
+            <div className="relative flex h-[220px] items-center justify-center overflow-hidden rounded-[12px] bg-bg">
               <div aria-hidden="true" className="ember-glow pointer-events-none absolute inset-0 opacity-75" />
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={base.img}
-                  src={IMG(base.img)}
-                  alt={base.name}
-                  initial={{ opacity: 0, scale: 0.9, rotate: -6 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, rotate: 6 }}
-                  transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }}
-                  className="png-float relative z-10 max-h-[190px] w-auto object-contain"
-                />
-              </AnimatePresence>
+              <motion.img
+                src={IMG(base.img)}
+                alt={base.name}
+                style={{ y: previewY, rotate: previewRotate }}
+                className="png-float relative z-10 max-h-[190px] w-auto object-contain"
+              />
             </div>
 
             <div className="mt-6 flex items-baseline justify-between gap-4">
@@ -706,7 +656,7 @@ function Builder({ onAdd }: { onAdd: (item: Omit<CartItem, 'qty'>) => void }) {
   );
 }
 
-/* ───────────── Section 5: Delivery & Final High-Contrast CTA ───────────── */
+/* ───────────── Delivery & Final High-Contrast CTA ───────────── */
 function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: number; cartTotal: number; onOpenCart: () => void }) {
   const [phone, setPhone] = useState('');
   const [done, setDone] = useState(false);
@@ -718,7 +668,7 @@ function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: numb
   };
 
   return (
-    <section id="delivery" className="border-t border-[var(--line)] bg-bg py-20 md:py-28" aria-labelledby="del-title">
+    <section id="delivery" className="border-t border-[var(--line)] bg-bg-2 py-20 md:py-28" aria-labelledby="del-title">
       <div className="wrap grid items-center gap-10 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <h2 id="del-title" className="h2 m-0">Доставим горячей за&nbsp;35&nbsp;минут</h2>
@@ -726,11 +676,11 @@ function DeliverySection({ cartCount, cartTotal, onOpenCart }: { cartCount: numb
             Упаковываем в&nbsp;термофольгу и&nbsp;крафтовый бокс, чтобы лаваш остался хрустящим, а&nbsp;мясо горячим. Работаем ежедневно с&nbsp;10:00 до&nbsp;23:30.
           </p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="zhar-card p-5">
+            <div className="zhar-card bg-bg p-5">
               <div className="text-[13px] text-tx-3">Самовывоз</div>
               <div className="mt-1 font-semibold text-tx">{CITY}, ул. Светланская, 24</div>
             </div>
-            <div className="zhar-card p-5">
+            <div className="zhar-card bg-bg p-5">
               <div className="text-[13px] text-tx-3">Бесплатная доставка</div>
               <div className="mt-1 font-semibold text-tx">При заказе от 900 ₽</div>
             </div>
@@ -945,13 +895,12 @@ export default function App() {
       <ScrollProgress />
       <Header count={count} total={total} onOpenCart={() => setCartOpen(true)} />
       <main>
-        <Hero />
-        <Anatomy />
+        <HeroScrollStage />
         <MenuSection onAdd={addToCart} />
         <Builder onAdd={addToCart} />
         <DeliverySection cartCount={count} cartTotal={total} onOpenCart={() => setCartOpen(true)} />
       </main>
-      <footer className="border-t border-[var(--line)] py-8 pb-20 text-[14px] text-tx-3">
+      <footer className="border-t border-[var(--line)] bg-bg py-8 pb-20 text-[14px] text-tx-3">
         <div className="wrap flex flex-col gap-2 md:flex-row md:justify-between">
           <span>
             <span className="font-display font-bold text-tx">{BRAND}</span>, крафтовая шаурма на углях, {CITY}
