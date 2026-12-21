@@ -1,16 +1,16 @@
 @import 'tailwindcss';
 @import '../../shared/kit/interaction-kit.css';
 
-/* ЖАР — craft street food on live charcoal. Warm espresso-charcoal ground, toasted lavash cream ink, chili ember accent. */
+/* ЖАР — deep cool obsidian-slate studio black so golden lavash, red chili, green basil, and cheddar pop with maximum contrast. */
 :root {
-  --bg: #120d0a;
-  --bg-2: #1b130e;
-  --bg-3: #251a14;
-  --line: rgb(250 243 232 / 0.11);
-  --tx: #faf3e8;
-  --tx-2: rgb(250 243 232 / 0.72);
-  --tx-3: rgb(250 243 232 / 0.46);
-  --fire: #ff4d1c;
+  --bg: #07080a;
+  --bg-2: #0e1014;
+  --bg-3: #161920;
+  --line: rgb(255 255 255 / 0.10);
+  --tx: #f7f8fa;
+  --tx-2: rgb(247 248 250 / 0.72);
+  --tx-3: rgb(247 248 250 / 0.46);
+  --fire: #ff4518;
   --ember: #ffb020;
   --e: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ui-focus-ring: var(--fire);
@@ -19,13 +19,13 @@
 }
 
 @theme {
-  --color-bg: #120d0a;
-  --color-bg-2: #1b130e;
-  --color-bg-3: #251a14;
-  --color-tx: #faf3e8;
-  --color-tx-2: rgb(250 243 232 / 0.72);
-  --color-tx-3: rgb(250 243 232 / 0.46);
-  --color-fire: #ff4d1c;
+  --color-bg: #07080a;
+  --color-bg-2: #0e1014;
+  --color-bg-3: #161920;
+  --color-tx: #f7f8fa;
+  --color-tx-2: rgb(247 248 250 / 0.72);
+  --color-tx-3: rgb(247 248 250 / 0.46);
+  --color-fire: #ff4518;
   --color-ember: #ffb020;
   --font-display: 'Unbounded', system-ui, sans-serif;
   --font-sans: 'Onest', system-ui, sans-serif;
@@ -103,23 +103,23 @@ body {
 .btn-fire {
   background: var(--fire);
   color: #ffffff;
-  box-shadow: 0 10px 28px -10px rgb(255 77 28 / 0.65);
+  box-shadow: 0 10px 28px -10px rgb(255 69 24 / 0.65);
 }
 .btn-fire:hover {
-  background: #ff6236;
-  box-shadow: 0 14px 34px -10px rgb(255 77 28 / 0.8);
+  background: #ff5b33;
+  box-shadow: 0 14px 34px -10px rgb(255 69 24 / 0.8);
 }
 
 .btn-ghost {
-  background: rgb(250 243 232 / 0.06);
+  background: rgb(255 255 255 / 0.06);
   color: var(--tx);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .btn-ghost:hover {
-  background: rgb(250 243 232 / 0.12);
+  background: rgb(255 255 255 / 0.12);
 }
 
-/* Single-elevation warm charcoal surface */
+/* Single-elevation obsidian card surface */
 .zhar-card {
   background: var(--bg-2);
   border: 1px solid var(--line);
@@ -128,29 +128,65 @@ body {
 
 /* Realistic drop-shadow for floating cutout PNGs */
 .png-float {
-  filter: drop-shadow(0 28px 34px rgb(0 0 0 / 0.68));
+  filter: drop-shadow(0 30px 38px rgb(0 0 0 / 0.82));
   user-select: none;
   -webkit-user-drag: none;
 }
 
 .png-ingredient {
-  filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.62));
+  filter: drop-shadow(0 20px 26px rgb(0 0 0 / 0.78));
   user-select: none;
   -webkit-user-drag: none;
 }
 
-/* Warm charcoal ember halo behind the hero shawarma (atmospheric light, not neon border) */
-.ember-glow {
-  background: radial-gradient(circle at 50% 52%, rgb(255 77 28 / 0.26) 0%, rgb(255 176 32 / 0.10) 36%, transparent 68%);
+/* Crisp cool-neutral studio key-light halo behind cutout food objects (separates even charcoal lavash cleanly from #07080a) */
+.studio-spot {
+  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.105) 0%, rgb(255 255 255 / 0.032) 38%, transparent 68%);
 }
 
 .poster-word {
   font-family: 'Unbounded', system-ui, sans-serif;
   font-weight: 900;
-  font-size: clamp(88px, 23vw, 330px);
+  font-size: clamp(114px, 26vw, 340px);
   line-height: 0.86;
   letter-spacing: -0.055em;
   white-space: nowrap;
+}
+
+.poster-word-md {
+  font-family: 'Unbounded', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(54px, 13.5vw, 185px);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+/* Desynchronized weightless idle float (always applied to inner <img> inside scroll-driven motion wrapper) */
+@keyframes floatMain {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -8px, 0) rotate(1.1deg); }
+}
+@keyframes floatA {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(-2.2deg); }
+}
+@keyframes floatB {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, 8px, 0) rotate(2.4deg); }
+}
+@keyframes floatC {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(1.8deg); }
+}
+
+.float-main { animation: floatMain 7.2s ease-in-out infinite; will-change: transform; }
+.float-a { animation: floatA 5.6s ease-in-out infinite; will-change: transform; }
+.float-b { animation: floatB 6.4s ease-in-out -1.8s infinite; will-change: transform; }
+.float-c { animation: floatC 6.9s ease-in-out -3.1s infinite; will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .float-main, .float-a, .float-b, .float-c { animation: none !important; }
 }
 
 .zhar-field {
@@ -158,12 +194,12 @@ body {
   height: 50px;
   padding: 0 16px;
   border-radius: 12px;
-  border: 1px solid rgb(250 243 232 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.16);
   background: var(--bg);
   color: var(--tx);
   font: 500 16px 'Onest', sans-serif;
   outline: none;
   transition: border-color 180ms var(--e);
 }
-.zhar-field::placeholder { color: rgb(250 243 232 / 0.4); }
+.zhar-field::placeholder { color: rgb(247 248 250 / 0.42); }
 .zhar-field:focus { border-color: var(--fire); }
